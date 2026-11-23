@@ -13,16 +13,19 @@
 import { Pseudonimos } from "@nucleo/privacidade/anonimizar";
 import { Motor, type TelaAtual } from "../motor/motor";
 import { promptSistema } from "../motor/prompt";
-import { COMPATIVEIS, ENDERECO_OUTRO, atalhoDeEndereco, campoModeloEhSelect, conferirChave, criarProvedor, DOC_CHAVES, enderecoDoServico, listarModelos, MODELO_OUTRO, MODELO_PADRAO, normalizarUrl, SERVICOS, TEMPERATURA_PADRAO, type Ajustes, type Servico } from "../motor/provedor";
-import { RegistroTools } from "../motor/tools";
-import type { DecisaoPlano, InterfaceMotor, Mensagem, PlanoPrevisto, Tarefa, Uso } from "../motor/tipos";
+import { aceitaImagem, COMPATIVEIS, ehErroDeImagem, ENDERECO_OUTRO, ErroProvedor, traduzirErroDeVisao, atalhoDeEndereco, campoModeloEhSelect, conferirChave, criarProvedor, DOC_CHAVES, enderecoDoServico, listarModelos, MODELO_OUTRO, MODELO_PADRAO, normalizarUrl, SERVICOS, TEMPERATURA_PADRAO, type Ajustes, type Servico } from "../motor/provedor";
+import { RegistroTools, type ServicoDeImagens } from "../motor/tools";
+import type { DecisaoPlano, ImagemPronta, InterfaceMotor, Mensagem, PlanoPrevisto, Tarefa, Uso } from "../motor/tipos";
 import { PontePainel } from "../ponte/cliente";
 import { toolsMotor } from "../tools/motor";
 import { atualizarOpcaoProjetos } from "../tools/projetos";
+import { INSTRUCAO_FIGURAS_AUXILIAR, PROMPT_VISAO, TOOLS_FORA_DO_AUXILIAR } from "../tools/imagem";
+import { prepararImagem } from "./imagem";
 import { TOOLS_SEI } from "../tools/sei";
 import { duracao, formatarUso, h, icone, markdown, moeda } from "./dom";
 import * as historico from "./historico";
 import { cotacaoDolar, type Cotacao } from "./cambio";
+import { ContadorDeUso, modeloDeVisao, modelosCurtos } from "./uso";
 import { sugestoesPara } from "./sugestoes";
 import { inversaDe, motivoSemDesfazer, type AcaoFeita, type ResultadoDeEscrita } from "./desfazer";
 import { avaliarRegras, guardarRegras, listarRegras, recadoDoBloqueio, REGRAS_SUGERIDAS, type Regra } from "./regras";
@@ -202,7 +205,11 @@ class App {
   private privacidade = new Pseudonimos();
   private motor: Motor | null = null;
   private transcricao: Item[] = [];
-  private uso: Uso = { entrada: 0, saida: 0, custo: 0 };
+  /** Gasto da conversa, somado de todos os motores que trabalharam nela (ver `uso.ts`). */
+  private contador = new ContadorDeUso();
+  private get uso(): Uso {
+    return this.contador.total;
+  }
   private tarefas: Tarefa[] = [];
   private anexo: Anexo | null = null;
   /** Geração da leitura de anexo em curso: trocar ou remover o anexo invalida a anterior. */
@@ -904,7 +911,7 @@ class App {
     this.conferirTetoDaRotina();
     if (!this.elCusto) return;
     const uso = this.arquivada?.uso ?? this.uso;
-    this.elCusto.textContent = formatarUso(uso, this.cambio);
+    this.elCusto.textContent = formatarUso(uso, this.arquivada ? this.cotacaoDaConversa(this.arquivada) : this.cambio);
     const doCache = uso.cache ? ` \u00B7 ${uso.cache.toLocaleString("pt-BR")} tokens vieram do cache` : "";
     this.elCusto.title = uso.custo
       ? this.cambio
@@ -997,9 +1004,9 @@ class App {
             { class: "linha" },
             h(
               "button",
-              { class: "abrir", onclick: () => void this.verArquivada(c.id, dlg) },
+              { class: "abrir", onclick: () => void this.verArquivada(c.id, dlg), ...(c.modelos?.length ? { title: `Modelo(s): ${c.modelos.join(", ")}` } : {}) },
               h("b", {}, c.titulo),
-              h("small", {}, `${new Date(c.quando).toLocaleString("pt-BR")} \u00B7 ${c.mensagens} mensagem(ns)${c.uso.custo || c.uso.entrada ? ` \u00B7 ${formatarUso(c.uso)}` : ""}${c.host ? ` \u00B7 ${c.host}` : ""}`),
+              h("small", {}, this.linhaDaConversaSalva(c)),
             ),
             h("button", { class: "icone pequeno", title: "Exportar em Markdown", "aria-label": "Exportar", onclick: () => void this.exportar(c.id) }, icone("baixar", 15)),
             h(
@@ -1048,11 +1055,27 @@ class App {
     this.redesenhar();
   }
 
+  /** Data, mensagens, gasto, modelos e SEI de uma conversa guardada. */
+  private linhaDaConversaSalva(c: historico.ResumoConversa, o: { modelosInteiros?: boolean } = {}): string {
+    const gasto = c.uso.custo || c.uso.entrada ? formatarUso(c.uso, this.cotacaoDaConversa(c)) : "";
+    const modelos = o.modelosInteiros ? (c.modelos ?? []).join(", ") : modelosCurtos(c.modelos);
+    return [new Date(c.quando).toLocaleString("pt-BR"), `${c.mensagens} mensagem(ns)`, gasto, modelos, c.host ?? ""].filter(Boolean).join(" \u00B7 ");
+  }
+
+  /**
+   * Em reais quando o painel mostra em reais: pela cotação do dia da conversa;
+   * conversa guardada antes de existir a cotação, pela de hoje.
+   */
+  private cotacaoDaConversa(c: historico.ResumoConversa): { valor: number } | null {
+    if (!this.config.reais) return null;
+    return c.cotacao ? { valor: c.cotacao } : this.cambio;
+  }
+
   /** Baixa a conversa em Markdown — o que dá para juntar num processo ou guardar fora. */
   private async exportar(id: string): Promise<void> {
     const c = await historico.obter(id).catch(() => null);
     if (!c) return;
-    const linhas = [`# ${c.titulo}`, "", `_${new Date(c.quando).toLocaleString("pt-BR")}${c.host ? ` \u00B7 ${c.host}` : ""} \u00B7 ${formatarUso(c.uso)}_`, ""];
+    const linhas = [`# ${c.titulo}`, "", `_${this.linhaDaConversaSalva(c, { modelosInteiros: true })}_`, ""];
     for (const i of c.itens as Item[]) {
       if (i.tipo === "tool") linhas.push(`- \u2699\uFE0F ${i.rotulo}${i.detalhe ? ` (${i.detalhe})` : ""}`, "");
       else if (i.tipo === "usuario") linhas.push(`**Voc\u00EA:** ${i.texto}`, "");
@@ -2086,6 +2109,7 @@ class App {
         this.adicionar({ tipo: "agente", texto: resultado });
       } else {
         this.motor ??= this.criarMotor();
+        this.contador.anotarModelo(this.config.modelo);
         await this.motor.enviar(pedido, parar.signal);
         resultado = this.ultimoTextoDoAgente();
       }
@@ -2220,8 +2244,11 @@ class App {
    * principal: [PESSOA_1] precisa ser a mesma pessoa nos dois lados.
    */
   private async delegar(tarefa: string, sinal: AbortSignal): Promise<string> {
-    const soLeitura = [...TOOLS_SEI, ...toolsMotor(this.skills)].filter((t) => t.efeito === "leitura" || t.nome === "skill_ler");
+    // `ver_imagem` fica de fora: o auxiliar não tem como pedir permissão ao usuário.
+    const soLeitura = [...TOOLS_SEI, ...toolsMotor(this.skills)].filter((t) => (t.efeito === "leitura" || t.nome === "skill_ler") && !TOOLS_FORA_DO_AUXILIAR.includes(t.nome));
     let resposta = "";
+    const fonte = this.contador.fonte();
+    this.contador.anotarModelo(this.config.modeloAuxiliar || this.config.modelo);
     const auxiliar = new Motor({
       // O auxiliar faz trabalho mecânico (abrir, extrair, resumir): quando o
       // usuário aponta um modelo mais barato, é aqui que ele entra.
@@ -2243,7 +2270,8 @@ class App {
 Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\u00E3o fala com o usu\u00E1rio.
 - S\u00F3 tem ferramentas de leitura. N\u00E3o prometa nem planeje escrita.
 - N\u00E3o pergunte nada: se faltar informa\u00E7\u00E3o, diga o que faltou na resposta.
-- Responda em UMA mensagem final, completa e objetiva, com os n\u00FAmeros (n\u00BA SEI, protocolo) que embasam cada afirma\u00E7\u00E3o. Quem vai ler \u00E9 outro agente, n\u00E3o uma pessoa.`,
+- Responda em UMA mensagem final, completa e objetiva, com os n\u00FAmeros (n\u00BA SEI, protocolo) que embasam cada afirma\u00E7\u00E3o. Quem vai ler \u00E9 outro agente, n\u00E3o uma pessoa.
+${INSTRUCAO_FIGURAS_AUXILIAR}`,
       tela: async (s2) => ({ ...((await this.ponte.executar("tela", {}, s2)) as TelaAtual), editores: this.ponte.editores() }),
       ui: {
         texto: (d) => (resposta += d),
@@ -2258,8 +2286,8 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
         perguntar: async () => "Sem resposta: responda com o que conseguiu apurar.",
         tarefas: () => undefined,
         uso: (u) => {
-          // O gasto do auxiliar é gasto da conversa: soma no mesmo contador.
-          this.uso = { entrada: this.uso.entrada + u.entrada, saida: this.uso.saida + u.saida, custo: this.uso.custo + u.custo, cache: (this.uso.cache ?? 0) + (u.cache ?? 0) };
+          // O gasto do auxiliar é gasto da conversa: entra no mesmo contador.
+          fonte(u);
           this.mostrarUso();
         },
         aviso: () => undefined,
@@ -2713,7 +2741,7 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
     this.motor?.parar();
     const historico = this.motor?.mensagens() ?? [];
     this.motor = this.criarMotor(Pseudonimos.importar(this.privacidade.exportar(), { nomes: this.config.nomes, cnpj: this.config.cnpj }));
-    if (historico.length) this.motor.restaurar([...historico], this.uso);
+    if (historico.length) this.motor.restaurar([...historico]);
   }
 
   // ------------------------------------------------------------- conversa
@@ -2773,6 +2801,8 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
       sei: (op, args, sinal) => (op === "editores" ? Promise.resolve(this.ponte.editores()) : this.ponte.executar(op, args, sinal)),
       sistema: (tela, nonce) => promptSistema(tela, new Date(), this.config.instrucoes, this.skills, blocoDeMemoria(this.memoria), linhasDeConectores(this.conectores), nonce),
       delegar: (tarefa, sinal) => this.delegar(tarefa, sinal),
+      // Só a conversa principal vê figuras: é ela que mostra o cartão ao usuário.
+      imagens: this.servicoDeImagens(),
       lembrar: (fato) => this.lembrar(fato),
       regras: (passos) => {
         const v = avaliarRegras(this.regras, passos);
@@ -2811,6 +2841,7 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
     // recebido de terceiro pode trazer instrução escondida igual a uma
     // petição. Vai varrido e dentro do envelope da conversa.
     this.motor ??= this.criarMotor();
+    this.contador.anotarModelo(this.config.modelo);
     let comAnexo = t;
     if (this.anexo) {
       const varrido = varrer(aplicarModo(this.anexo).texto);
@@ -2864,7 +2895,7 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
     this.idConversa = crypto.randomUUID();
     this.arquivada = null;
     this.transcricao = [];
-    this.uso = { entrada: 0, saida: 0, custo: 0 };
+    this.contador.recomecar();
     this.tarefas = [];
     await chrome.storage.session?.remove(CHAVE_SESSAO).catch(() => undefined);
     this.redesenhar();
@@ -3015,6 +3046,8 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
   // ------------------------------------------------------------- interface do motor
 
   private interfaceMotor(): InterfaceMotor {
+    // Cada motor principal é uma fonte nova: recriá-lo não apaga o que o anterior gastou.
+    const fonte = this.contador.fonte();
     return {
       aprovarExterno: (p) => cartaoExterno(p, (op) => this.abrirModal(op)),
       aprovarTransferencia: (p) => cartaoTransferencia(p, (op) => this.abrirModal(op)),
@@ -3095,13 +3128,15 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
       },
       progressoPlano: () => undefined,
       consentir: (tipo, detalhe) => this.cartaoConsentimento(tipo, detalhe),
+      // Rotina roda sem ninguém olhando: imagem nenhuma sai sem o clique do usuário.
+      consentirImagem: (img, o) => (this.rotinaEmCurso ? Promise.resolve("nao" as const) : this.cartaoImagem(img, o)),
       perguntar: (pergunta, opcoes) => this.cartaoPergunta(pergunta, opcoes),
       tarefas: (lista) => {
         this.tarefas = lista;
         this.desenharTarefas();
       },
       uso: (u) => {
-        this.uso = u;
+        fonte(u);
         this.mostrarUso();
       },
       aviso: (t) => (this.fecharBolha(), void this.adicionar({ tipo: "aviso", texto: t })),
@@ -3278,6 +3313,111 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
     });
   }
 
+  /** Miniatura da figura antes de ela ir ao serviço de IA (`ver_imagem`). */
+  private cartaoImagem(img: ImagemPronta, o: { restrito: boolean; sinal?: AbortSignal }): Promise<"esta" | "todas" | "nao"> {
+    this.fecharBolha();
+    this.pensar(false);
+    return new Promise((resolver) => {
+      const cartao = h(
+        "div",
+        { class: "cartao consentimento imagem" },
+        h("div", { class: "cartao-topo" }, h("span", { class: "badge" }, icone("alerta", 15)), h("h4", {}, "Enviar imagem ao servi\u00E7o de IA")),
+        h("div", { class: "sub" }, img.descricao),
+        h("img", { class: "miniatura", src: img.dataUrl, alt: `Miniatura: ${img.descricao}` }),
+        h("div", {}, "A imagem vai ao servi\u00E7o de IA como est\u00E1: dados pessoais nela n\u00E3o s\u00E3o mascarados."),
+      );
+      let decidido = false;
+      const decidir = (r: "esta" | "todas" | "nao") => {
+        if (decidido) return;
+        decidido = true;
+        const texto = r === "nao" ? "Imagem n\u00E3o enviada." : r === "todas" ? "Imagens desta conversa liberadas." : "Imagem enviada.";
+        this.encerrarCartao(cartao, ".acoes", texto, r !== "nao");
+        resolver(r);
+      };
+      cartao.append(
+        h(
+          "div",
+          { class: "acoes" },
+          h("button", { class: "primario", onclick: () => decidir("esta") }, "Enviar esta imagem"),
+          // Documento restrito pergunta a cada imagem: o cartão nem oferece "todas".
+          ...(o.restrito ? [] : [h("button", { onclick: () => decidir("todas") }, "Enviar as imagens desta conversa")]),
+          h("button", { onclick: () => decidir("nao") }, "N\u00E3o enviar"),
+        ),
+      );
+      o.sinal?.addEventListener(
+        "abort",
+        () => {
+          if (decidido) return;
+          decidido = true;
+          this.encerrarCartao(cartao, ".acoes", "Cancelado.", false);
+          resolver("nao");
+        },
+        { once: true },
+      );
+      this.elConversa.append(cartao);
+      this.rolar();
+    });
+  }
+
+  /**
+   * Recorte e visão para o `ver_imagem`. O modelo que olha sai de
+   * `modeloDeVisao`; o gasto entra no contador da conversa como fonte própria.
+   */
+  private servicoDeImagens(): ServicoDeImagens {
+    const escolher = async () => {
+      const aux = this.config.modeloAuxiliar?.trim() || undefined;
+      const principal = this.config.modelo || MODELO_PADRAO;
+      const [ea, ep] = await Promise.all([
+        aux ? aceitaImagem({ servico: this.config.servico, modelo: aux }) : Promise.resolve(null),
+        aceitaImagem({ servico: this.config.servico, modelo: principal }),
+      ]);
+      return modeloDeVisao({ modelo: this.config.modelo, ...(aux ? { modeloAuxiliar: aux } : {}) }, ea, ep);
+    };
+    const olhar = async (modelo: string, img: ImagemPronta, pedido: string, sinal: AbortSignal): Promise<string> => {
+      const fonte = this.contador.fonte();
+      const provedor = criarProvedor({ servico: this.config.servico, url: this.config.url, chave: this.config.chave, modelo, ajustes: this.config.ajustes, cache: false });
+      const r = await provedor.conversar(
+        {
+          mensagens: [
+            { role: "system", content: PROMPT_VISAO },
+            { role: "user", content: [{ type: "text", text: pedido }, { type: "image_url", image_url: { url: img.dataUrl } }] },
+          ],
+          tools: [],
+        },
+        sinal,
+        () => undefined,
+      );
+      this.contador.anotarModelo(provedor.modelo);
+      if (r.uso) {
+        fonte(r.uso);
+        this.mostrarUso();
+      }
+      return r.texto.trim() || "O modelo n\u00E3o descreveu a imagem.";
+    };
+    return {
+      // Rotina roda sem ninguém olhando: nem a permissão "desta conversa" vale.
+      semUsuario: () => Boolean(this.rotinaEmCurso),
+      enxerga: async () => (await escolher()).enxerga,
+      preparar: (conteudo, figura, rotulo) => prepararImagem(conteudo, figura, rotulo),
+      descrever: async (img, pedido, sinal) => {
+        const e = await escolher();
+        try {
+          return await olhar(e.primeiro, img, pedido, sinal);
+        } catch (erro) {
+          // Serviço sem catálogo: o auxiliar recusou a imagem; o principal tenta uma vez.
+          if (e.reserva && erro instanceof ErroProvedor && ehErroDeImagem(erro.status, erro.corpo, e.primeiro)) {
+            try {
+              return await olhar(e.reserva, img, pedido, sinal);
+            } catch (deNovo) {
+              throw traduzirErroDeVisao(deNovo, e.reserva);
+            }
+          }
+          throw traduzirErroDeVisao(erro, e.primeiro);
+        }
+      },
+    };
+  }
+
   private cartaoPergunta(pergunta: string, opcoes: string[]): Promise<string> {
     this.fecharBolha();
     this.pensar(false);
@@ -3335,6 +3475,9 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
         quando: Date.now(),
         host: this.ponte.atual()?.host,
         uso: this.uso,
+        modelos: this.contador.modelos,
+        // A cotação do dia da conversa: a lista mostra em reais o que se pagou então.
+        ...(this.config.reais && this.cambio ? { cotacao: this.cambio.valor } : {}),
         mensagens: this.transcricao.filter((i) => i.tipo === "usuario" || i.tipo === "agente").length,
         itens: this.transcricao,
       })
@@ -3345,7 +3488,7 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
   private async salvarSessao(): Promise<void> {
     await this.guardarConversa();
     if (!this.motor) return;
-    const dados = { historico: this.motor.mensagens(), transcricao: this.transcricao, uso: this.uso, pseudonimos: this.privacidade.exportar(), tarefas: this.tarefas };
+    const dados = { historico: this.motor.mensagens(), transcricao: this.transcricao, uso: this.uso, modelos: this.contador.modelos, pseudonimos: this.privacidade.exportar(), tarefas: this.tarefas };
     // storage.session não existe em navegadores antigos (Firefox < 115): a conversa só não sobrevive à recarga.
     await chrome.storage.session?.set({ [CHAVE_SESSAO]: dados }).catch(() => undefined);
   }
@@ -3353,13 +3496,13 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
   private async restaurarSessao(): Promise<void> {
     const bruto: Record<string, unknown> = (await chrome.storage.session?.get(CHAVE_SESSAO).catch(() => ({}))) ?? {};
     const d = bruto[CHAVE_SESSAO] as
-      | { historico: Mensagem[]; transcricao: Item[]; uso: Uso; pseudonimos: ReturnType<Pseudonimos["exportar"]>; tarefas: Tarefa[] }
+      | { historico: Mensagem[]; transcricao: Item[]; uso: Uso; modelos?: string[]; pseudonimos: ReturnType<Pseudonimos["exportar"]>; tarefas: Tarefa[] }
       | undefined;
     if (!d || !this.motor || this.transcricao.length) return;
     this.motor = this.criarMotor(Pseudonimos.importar(d.pseudonimos, { nomes: this.config.nomes, cnpj: this.config.cnpj }));
-    this.motor.restaurar(d.historico, d.uso);
+    this.motor.restaurar(d.historico);
     this.transcricao = d.transcricao.map((i) => (i.tipo === "tool" && i.estado === "rodando" ? { ...i, estado: "falha", detalhe: "interrompido" } : i));
-    this.uso = d.uso;
+    this.contador.recomecar(d.uso, d.modelos);
     this.tarefas = d.tarefas ?? [];
   }
 
@@ -3368,5 +3511,5 @@ Voc\u00EA \u00E9 um AUXILIAR: recebeu uma tarefa de leitura de outro agente e n\
 const app = new App();
 // Diagnóstico: acessível só no console desta página da extensão (o SEI não a enxerga).
 Object.defineProperty(window, "agenteIA", { value: app });
-Object.defineProperty(window, "agenteIADiag", { value: { extrairTextoPdf, historico, inversaDe, markdown } });
+Object.defineProperty(window, "agenteIADiag", { value: { extrairTextoPdf, historico, inversaDe, markdown, prepararImagem } });
 void app.iniciar();

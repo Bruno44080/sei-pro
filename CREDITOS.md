@@ -27,7 +27,7 @@ mantenedor quiser.
 
 ### Aviso de modificação (AGPL-3.0, seção 5)
 
-Esta é uma **versão modificada** do SEI Pro 3.8, feita pelo IPPLAM em novembro de 2026. Para não ser
+Esta é uma **versão modificada** do SEI Pro 3.9.4, feita pelo IPPLAM em novembro de 2026. Para não ser
 confundida com a extensão oficial no navegador, ela aparece como **SEI Pro Lab PMM-5.0.5**. Essa troca de
 nome é feita só no `manifest.json` e fica em um commit separado, que não precisa ser incorporado.
 

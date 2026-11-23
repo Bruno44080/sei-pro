@@ -663,6 +663,8 @@ export interface ModeloDisponivel {
   /** Dólares por milhão de tokens; 0 quando o serviço não informa preço. */
   precoEntrada: number;
   precoSaida: number;
+  /** Aceita imagem na entrada; `null` quando o serviço não informa. */
+  imagem: boolean | null;
 }
 
 /**
@@ -682,12 +684,12 @@ export async function listarModelos(o: { servico?: Servico; url?: string; chave?
     const j = (await r.json()) as { data?: Array<{ id: string; display_name?: string }> };
     return (j.data ?? [])
       // O Gemini devolve "models/gemini-2.5-flash"; o pedido quer o id sem o prefixo.
-      .map((m) => ({ id: m.id.replace(/^models\//, ""), nome: m.display_name ?? m.id.replace(/^models\//, ""), contexto: 0, precoEntrada: 0, precoSaida: 0 }))
+      .map((m) => ({ id: m.id.replace(/^models\//, ""), nome: m.display_name ?? m.id.replace(/^models\//, ""), contexto: 0, precoEntrada: 0, precoSaida: 0, imagem: null }))
       .filter((m) => serveParaConversar(servico, m.id))
       .sort((a, b) => a.nome.localeCompare(b.nome));
   }
   const r = await f(endereco);
-  const j = (await r.json()) as { data: Array<{ id: string; name: string; context_length: number; supported_parameters?: string[]; pricing: { prompt: string; completion: string } }> };
+  const j = (await r.json()) as { data: ModeloDoOpenRouter[] };
   return j.data
     .filter((m) => m.supported_parameters?.includes("tools") && !m.id.endsWith(":batch"))
     .map((m) => ({
@@ -696,8 +698,60 @@ export async function listarModelos(o: { servico?: Servico; url?: string; chave?
       contexto: m.context_length,
       precoEntrada: Number(m.pricing.prompt) * 1e6,
       precoSaida: Number(m.pricing.completion) * 1e6,
+      imagem: enxergaPeloCatalogo(m),
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
+}
+
+interface ModeloDoOpenRouter {
+  id: string;
+  name: string;
+  context_length: number;
+  supported_parameters?: string[];
+  pricing: { prompt: string; completion: string };
+  architecture?: { input_modalities?: string[] };
+}
+
+const enxergaPeloCatalogo = (m: ModeloDoOpenRouter): boolean | null => (Array.isArray(m.architecture?.input_modalities) ? m.architecture.input_modalities.includes("image") : null);
+
+/** O catálogo público do OpenRouter, uma vez por sessão (por `fetch`, para os testes não se misturarem). */
+const catalogosDeVisao = new WeakMap<typeof fetch, Promise<Map<string, boolean | null>>>();
+
+/**
+ * O modelo aceita imagem? Só o OpenRouter diz de antemão (`architecture.input_modalities`);
+ * nos demais serviços a resposta é `null` e quem decide é a tentativa (ver `ehErroDeImagem`).
+ */
+export async function aceitaImagem(o: { servico: Servico; modelo: string; fetch?: typeof fetch }): Promise<boolean | null> {
+  if (o.servico !== "openrouter") return null;
+  const f = o.fetch ?? fetch;
+  let catalogo = catalogosDeVisao.get(f);
+  if (!catalogo) {
+    catalogo = f(`${URL_OPENROUTER}/models`)
+      .then(async (r) => new Map(((await r.json()) as { data?: ModeloDoOpenRouter[] }).data?.map((m) => [m.id, enxergaPeloCatalogo(m)] as const) ?? []))
+      .catch(() => new Map<string, boolean | null>());
+    catalogosDeVisao.set(f, catalogo);
+  }
+  return (await catalogo).get(o.modelo) ?? null;
+}
+
+/**
+ * Recusa do serviço porque o modelo não aceita imagem (texto livre, cada
+ * serviço escreve de um jeito). Só status de conteúdo recusado: 401, 402 e 429
+ * têm outra causa mesmo quando o corpo cita um modelo "-vision". O nome do
+ * modelo sai do corpo antes de procurar.
+ */
+export function ehErroDeImagem(status: number, corpo: string, modelo = ""): boolean {
+  if (![400, 404, 415, 422].includes(status)) return false;
+  const semModelo = modelo ? corpo.split(modelo).join("") : corpo;
+  return /image|vision|modalit|multimodal/i.test(semModelo);
+}
+
+export const RECADO_SEM_VISAO = "O modelo escolhido n\u00E3o enxerga imagem. Escolha um modelo com vis\u00E3o em Configura\u00E7\u00E3o (o modelo auxiliar basta).";
+
+/** Só na chamada de visão: a recusa de imagem vira o recado; o resto passa como veio. */
+export function traduzirErroDeVisao(erro: unknown, modelo: string): unknown {
+  if (erro instanceof ErroProvedor && ehErroDeImagem(erro.status, erro.corpo, modelo)) return Object.assign(new Error(RECADO_SEM_VISAO), { codigo: "MODELO_SEM_VISAO" });
+  return erro;
 }
 
 /** Confere a chave: `GET /key` no OpenRouter, `GET /models` autenticado nos demais. */

@@ -72,7 +72,7 @@
         if (link) {
             html += ' <a class="linkDialog" href="' + esc(urlPesquisa()) + '" target="_blank" rel="noopener noreferrer">Abrir a Pesquisa P\u00FAblica</a>';
         }
-        $('#searchPub_result').html(html).toggle(!!html);
+        htmlPro($('#searchPub_result'), html).toggle(!!html);
     }
 
     // Mensagem que o SEI deu na pagina (validacao, alert, excecao).
@@ -180,7 +180,7 @@
         var geracao = ++estado.geracao;
         estado.aguardandoResultado = false;
         getCheckerProcessoPublicoPro();
-        $('#searchPub_captcha').html('');
+        $('#searchPub_captcha').empty();
         $('#captchaPub').val('');
         marcarOcupado(true);
         if (!estado.mensagemPendente) avisar('Abrindo a Pesquisa P\u00FAblica do SEI\u2026');
@@ -242,7 +242,7 @@
         }
         estado.semCodigo = false;
         mostrarCampoCodigo(true);
-        $('#searchPub_captcha').html('<span class="txt_cinza" style="font-size: 9pt;">Carregando o c\u00F3digo\u2026</span>');
+        htmlPro($('#searchPub_captcha'), '<span class="txt_cinza" style="font-size: 9pt;">Carregando o c\u00F3digo\u2026</span>');
         acompanharCodigo(doc, partes, geracao);
     };
 
@@ -263,7 +263,7 @@
                 var $img = $('#searchPub_captcha img.spro-captcha');
                 if ($img.length) { $img.attr('src', src); }
                 else {
-                    $('#searchPub_captcha').html(
+                    htmlPro($('#searchPub_captcha'),
                         '<img class="spro-captcha" alt="C\u00F3digo de verifica\u00E7\u00E3o" src="' + esc(src) + '"> ' +
                         '<i class="fas fa-redo" role="button" tabindex="0" title="Outro c\u00F3digo" style="color: #969696; cursor: pointer; padding: 3px 8px;"></i>'
                     );
@@ -648,8 +648,7 @@
         `);
 
         resetDialogBoxPro('dialogBoxPro');
-        dialogBoxPro = $('#dialogBoxPro')
-            .html(htmlBox)
+        dialogBoxPro = htmlPro($('#dialogBoxPro'), htmlBox)
             .dialog({
                 title: 'Adicionar Link de Documento P\u00FAblico',
                 width: 600,

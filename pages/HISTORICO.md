@@ -2,8 +2,8 @@
 
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
-### Versão 3.8.1-PMM: contribuição do IPPLAM (Maringá/PR), sobre a 3.8
-19/11/2026
+### Versão 3.9.4.1-PMM: contribuição do IPPLAM (Maringá/PR), sobre a 3.9.4
+23/11/2026
 
 Versão modificada pelo **IPPLAM**, Instituto de Pesquisa e Planejamento Urbano de Maringá, autarquia do Município de Maringá. No navegador ela aparece como *SEI Pro Lab PMM-5.0.5*. Veja os [Créditos](../CREDITOS.md).
 
@@ -13,6 +13,73 @@ Versão modificada pelo **IPPLAM**, Instituto de Pesquisa e Planejamento Urbano 
 - **Correção:** no SEI 5.0.5 os estilos do editor chegam em `infra.estilo`. Antes, as funções que dependem deles não achavam nenhum estilo.
 - **Correção — [Adicionar link de documento público](../pages/DOCPUBLICO.md):** a lista trazia só metade dos documentos (as linhas de cor alternada ficavam de fora); com código errado ou processo não encontrado a janela ficava girando sem aviso. Agora a mensagem do SEI aparece e um novo código é carregado sozinho, a imagem do código não é pedida duas vezes, e a janela avisa quando a Pesquisa Pública não está disponível ou usa reCAPTCHA.
 - **Correção:** os botões de tabela do SEI Pro ficam num grupo próprio na barra do editor e não se sobrepõem mais quando a barra quebra de linha.
+
+### Versão 3.9.5
+Em preparação
+
+- **Corrigido — notas de rodapé apareciam como "[?]" no SEI 5.** Se o cursor estava fora do corpo do documento (por exemplo, no Cabeçalho), a marca da nota ficava como [?] e o texto do rodapé era descartado. O mesmo acontecia na segunda nota inserida em seguida, porque o editor devolvia o cursor ao Cabeçalho depois de numerar a primeira. Agora a nota é sempre inserida no corpo, o cursor é preservado e as notas são numeradas corretamente.
+
+### Versão 3.9.4
+20/11/2026
+
+- **Corrigido — a caixa de controle de processos não lia o tipo e a especificação no SEI 4.0.x**, e mostrava tudo em "Sem tipo" na Grade do Controle. O SEI 4.0 não traz esses dados no formato que o SEI 4.1 e o 5 usam, só no texto de ajuda do número do processo. Correção de [@laestacheski](https://github.com/laestacheski), a partir de um relato no SEI do IFPR.
+- **Corrigido — o seletor de arquivo da Sincronização não abria** nos Monitorados, nos Projetos e nas Demandas, com o erro "Third party iframes are not allowed to show a file picker". Agora, quando isso acontece, o SEI Pro abre uma janela própria para escolher o arquivo.
+- **Corrigido — o envio de documento externo, por arrastar na árvore ou pelo "Enviar ao processo" das Ferramentas de PDF, podia escolher sozinho um tipo de documento errado** quando o nome dele só continha a palavra "anexo" (por exemplo, "DFI - Controle de Anexo"). Agora só um tipo chamado exatamente "Anexo" é escolhido sem perguntar.
+- **Corrigido (Estilo Avançado antigo) — a lupa e o X de "Documentos do processo" na janela de e-mail iam para o topo da página**, ao lado do campo "Para", em vez de ficarem ao lado da lista de documentos.
+- **Corrigido — o domínio `.rio` (SEI Rio) não era reconhecido pela extensão**, e o Chrome nem oferecia a opção de permitir o SEI Pro nesse domínio.
+
+### Versão 3.9.3
+18/11/2026
+
+- **Novo — o [Agente de IA](../pages/AGENTEIA.md) enxerga as figuras dos documentos** (*SEI Pro Lab*). Até aqui, o agente só sabia que havia um gráfico porque lia a legenda. Agora gráficos, mapas, tabelas em imagem e fotos, tanto de PDFs quanto de documentos do editor do SEI, aparecem marcados no texto que ele lê. Logotipos, brasões e cabeçalhos repetidos ficam de fora. Quando a resposta depende de uma figura, o agente pede para vê-la, e **nada é enviado sem a sua permissão**: o painel mostra a miniatura e oferece **Enviar esta imagem**, **Enviar as imagens desta conversa** ou **Não enviar**.
+  - A imagem segue para o serviço de IA como está, porque a anonimização trata só texto. Por isso a pergunta vem com a miniatura.
+  - A imagem vai numa chamada à parte, sem acesso a nenhuma ferramenta do agente. A descrição que volta passa pela mesma verificação de integridade do texto dos documentos.
+  - Documento **sigiloso** nunca envia imagem. Em documento **restrito**, a pergunta é feita a cada imagem. **Rotinas** e o **agente auxiliar** não enviam imagens.
+  - É preciso um modelo que aceite imagem; o modelo auxiliar basta. Sem ele, o agente avisa e responde só com o texto.
+- **Novo — conversas salvas mostram o modelo e o gasto na moeda do painel.** A lista de conversas salvas do agente passou a mostrar qual modelo de IA foi usado em cada conversa. O custo aparece em reais ou em dólares, como no topo do painel.
+- **Corrigido — o gasto da conversa não somava o agente auxiliar.** Quando o agente delegava uma leitura ao auxiliar, o custo dele sumia do total ou era contado duas vezes. O resumo automático das conversas longas também não entrava. Agora o total soma tudo.
+- **Corrigido — o agente ainda mascarava coordenadas como telefone.** Num quadro de coordenadas, como "7470277.6260" ou "692182.0730", os números decimais com ponto eram confundidos com telefone ou título de eleitor, e o agente recebia "[TELEFONE_29]" no lugar dos valores. Números decimais assim não são mais lidos como dado pessoal. Telefones continuam mascarados, inclusive os escritos com ponto, como "(61) 3411.4000". O Tarjar, nas Ferramentas de PDF, ganhou a mesma correção.
+
+### Versão 3.9.2
+18/11/2026
+
+**Corrigido — o [Agente de IA](../pages/AGENTEIA.md) mascarava números de tabela como telefone** (*SEI Pro Lab*). Numa tabela com percentuais e volumes (por exemplo, "9,5% · 19.000 · 28.500"), os números de células vizinhas eram lidos juntos e confundidos com um celular, e o agente recebia "[TELEFONE_11]" no lugar dos valores. Percentuais, vírgulas e números com separador de milhar não se juntam mais. A mesma correção fechou uma falha no sentido oposto: **telefones listados em sequência, separados por vírgula, não eram mascarados** e chegavam ao modelo de IA como estavam. Agora cada um vira um rótulo. A detecção automática do Tarjar, nas Ferramentas de PDF, usa o mesmo detector e ganhou as duas correções.
+
+**Corrigido — aviso falso de "texto escondido" na verificação de integridade.** Fichas e formulários copiados de páginas da web apareciam como "letra branca sobre fundo branco" (o que estava declarado era o *fundo* branco), e textos colados do navegador apareciam como "caixa de tamanho zero". A verificação agora lê cada propriedade de estilo pelo nome exato e só aponta o que realmente some da tela. Letra branca sobre fundo colorido, como num cabeçalho de tabela, também deixou de ser apontada. Os esconderijos de verdade continuam sendo detectados: letra branca sobre fundo branco, fonte minúscula, texto transparente ou fora da tela.
+
+### Versão 3.9.1
+18/11/2026
+
+**Corrigido — pacote da 3.9 recusado pela Chrome Web Store** (*SEI Pro Lab*). A revisão automática da loja encontrou, dentro do leitor de texto de imagens (OCR) usado pelo [Agente de IA](../pages/AGENTEIA.md) e pelas Ferramentas de PDF, endereços de download de um servidor externo que a extensão nunca usou, e recusou a 3.9. Esses endereços foram retirados do pacote. **Nada muda no uso**: o OCR continua rodando no seu computador, com os arquivos que já vêm na extensão, e nenhum código é baixado da internet. Esta versão traz tudo o que a 3.9 trouxe.
+
+### Versão 3.9
+17/11/2026
+
+**Novo — árvore do processo refeita** (*SEI Pro Lab*, Chrome e Edge). A árvore, a [capa do processo](../pages/CAPAPROCESSO.md) e o menu do documento ganharam uma versão nova, mais rápida e que não depende mais da janela oculta que o SEI Pro mantinha aberta por trás da tela.
+
+- **[Capa do processo](../pages/CAPAPROCESSO.md)** com faixa de cards (árvore e histórico), **alerta de processo parado** (por padrão, 15 dias sem andamento; a opção *Dias para o alerta de processo parado* aceita 0 para desligar), **copiar resumo** e QR Code próprio. Nos processos com pastas fechadas, a capa **estima** o total de documentos e diz "nas pastas abertas" quando o número é parcial; o botão **Contar tudo** abre as pastas, uma por vez, para a contagem exata.
+- **Filtro da árvore:** uma lupa ao lado dos monitorados abre a busca, com os atalhos **Não assinados**, **Externos** e **Cancelados**. O filtro só esconde linhas (nada é alterado no processo), carrega as pastas fechadas com **progresso, parar e tentar de novo**, e fechar a lupa limpa o filtro. Vem **ligado** e pode ser desligado nas Configurações.
+- **Menu da árvore agrupado** em *Copiar*, *Abrir* e *Ações*, no lugar do menu rápido antigo, e **[Personalizar menu rápido](../pages/MENURAPIDO.md)** em tela nova: quatro abas, interruptores, busca, ordem e **restaurar padrão**, aplicada na hora no menu, nos ícones fixos e nos painéis. As suas escolhas anteriores continuam valendo.
+- **Gantt do processo** desenhado pelo próprio SEI Pro: janela com progresso e cancelamento da coleta, tempo por unidade, **exportar CSV** e **imprimir**. O histórico lido fica guardado por 30 minutos, então abrir de novo é imediato.
+- **Painéis** na mesma escala de tamanhos do SEI, com os títulos iguais ao *Consultar Andamento* nativo. A **anotação** agora é editada **no próprio painel**, num post-it (sem abrir janela): o texto cresce com o conteúdo, tem contador, lista de tarefas com **Enter** e **Alt+setas**, e grava ao sair do campo; se der erro, o texto não se perde.
+- **Edição pelos painéis:** *assuntos* e *interessados* podem ser editados direto no painel (os de outra unidade ficam protegidos), e os seletores de atribuição, marcador, grupo, tipo e hipótese legal ganharam **busca** (o marcador aparece com a etiqueta na cor).
+- **Aviso de documentos não assinados** ao Enviar Processo a partir da árvore e **título da aba** do processo, sem a janela oculta.
+- Os ícones de ação rápida ao lado do documento ficaram **maiores e alinhados** com o texto, e o menu rápido do documento não deixa mais um vão que fazia o mouse cruzar o documento de baixo.
+
+**Novo — abrir em outra aba e copiar o número.** Ao lado do número de cada processo da **grade do Controle**, do **[Histórico](../pages/HISTORICOPROC.md)** (janela e aba lateral) e dos **[Monitorados](../pages/FAVORITOS.md)** há agora dois botões: abrir em **nova aba** e **copiar o número** (com confirmação por 1,5 segundo).
+
+**Novo — listas com altura limitada e alça para redimensionar.** A grade do Controle (68% da altura da tela), os Monitorados, as Demandas e as listas dos Projetos passaram a ter **cabeçalho fixo e rolagem interna**, com uma alça no fim para ajustar a altura (arrastando, pelo teclado, ou duplo clique para ajustar ao conteúdo). A altura escolhida é lembrada.
+
+**Também nesta versão**
+- **Corrigido — [Documentos em Lote](../pages/DOCUMENTOSEMLOTE.md):** o número do processo não quebra mais em duas linhas, a tabela da Verificação não muda de altura nem de largura ao verificar de novo, o botão de arquivo ficou no padrão visual, o Resultado cabe sem rolagem lateral, *processo de destino* mostra o processo já criado também nas linhas pendentes (e fica vazio só nas que ficaram de fora), e a prévia não traz mais o rodapé "Criado por…" do modelo.
+- **Corrigido — filtro "Processos sem atribuição"** (Controle de Processos): a escolha não se perdia mais quando a tabela ainda estava sendo montada, e escolher o filtro de novo agora funciona.
+- **Corrigido — editor do SEI 5:** os botões de fonte não ficam mais dentro do menu *Transformar o texto* (tampavam os vizinhos), dois botões soltos do menu de tabela voltaram à barra, e **Ativar estilo avançado** não faz mais os ícones sumirem.
+- **Corrigido — [Demandas](../pages/DEMANDAS.md):** editar uma demanda que já tem processo vinculado voltava a travar ao abrir a janela; agora abre, e qualquer erro ao abrir aparece na tela em vez de passar em silêncio.
+- **Corrigido — prescrições:** o selo de prazo voltou a responder ao clique.
+- **Ajuste — árvore sem o Atividades:** os nomes (`__`) não dependem mais do módulo de Atividades para aparecer.
+- **Ícones novos:** *Hashcode* (folha com cadeado) e *duplicar* (folha com "+"), agora distintos do copiar.
+- **Segurança — DOM seguro:** o SEI Pro passou a montar as telas sem inserir HTML cru na página, o que também deixa o pacote do **Firefox** sem código fora do escopo da loja. Nada muda no uso.
+- **[Política de privacidade](../PRIVACY_POLICY.md) 3.6:** a consulta de legislação usa agora um servidor do projeto, no Brasil (Hostinger), com registro mínimo e **sem guardar o IP**.
 
 ### Versão 3.8
 18/10/2026

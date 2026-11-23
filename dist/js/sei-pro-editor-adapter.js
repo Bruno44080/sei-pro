@@ -231,7 +231,7 @@
         var id = def.id || ('seiProDialog_' + (markerSeq++));
         var $existing = $('#' + id);
         if ($existing.length) { try { $existing.dialog('destroy'); } catch (e) {} $existing.remove(); }
-        var $box = $('<div></div>').attr('id', id).html(def.html || '');
+        var $box = htmlPro($('<div></div>').attr('id', id), def.html || '');
         $('body').append($box);
 
         // Religa as acoes declaradas em data-spro-click / data-spro-change (ver
@@ -300,6 +300,7 @@
         'ghs-unlock.js',
         'checkbox.js',
         'page-break.js',
+        'folha-papel.js',
         'session-break.js',
         'cap-letter.js',
         'qr-code.js',
@@ -485,11 +486,11 @@
                 if (editorId) {
                     var ifr = $('iframe[title*="' + editorId + '"]').contents();
                     if (ifr.length) {
-                        ifr.find(referenceEl).before(html);
+                        reescreverDocumentoPro(ifr.find(referenceEl), html, 'before');
                         return;
                     }
                 }
-                $(referenceEl).before(html);
+                reescreverDocumentoPro($(referenceEl), html, 'before');
             }
         },
 
@@ -533,14 +534,14 @@
 
         /** Busca elementos dentro do corpo do documento. Retorna jQuery. */
         findInBody: function (editor, selector) {
-            var body = this.getBodyContainer(editor);
-            return body ? $(body).find(selector) : $();
+            var corpo = this.getBodyContainer(editor);
+            return corpo ? $(corpo).find(selector) : $();
         },
 
         /** Adiciona HTML ao final do corpo do documento. */
         appendToBody: function (editor, html) {
-            var body = this.getBodyContainer(editor);
-            if (body) $(body).append(html);
+            var corpo = this.getBodyContainer(editor);
+            if (corpo) reescreverDocumentoPro($(corpo), html, 'append');
         },
 
         /**
@@ -549,11 +550,11 @@
          */
         transformBodyHtml: function (editor, transformFn) {
             if (!editor || typeof transformFn !== 'function') return;
-            var body = this.getBodyContainer(editor);
-            if (!body) return;
-            var html = $(body).html();
+            var corpo = this.getBodyContainer(editor);
+            if (!corpo) return;
+            var html = $(corpo).html();
             var newHtml = transformFn(html);
-            if (typeof newHtml === 'string' && newHtml !== html) $(body).html(newHtml);
+            if (typeof newHtml === 'string' && newHtml !== html) reescreverDocumentoPro($(corpo), newHtml);
         },
 
         // --- Primitivas adicionais (migracao CK5) ---
@@ -802,8 +803,8 @@
 
         /** Busca elementos dentro do corpo do documento. Retorna jQuery. */
         findInBody: function (editor, selector) {
-            var body = this.getBodyContainer(editor);
-            return (body && window.$) ? $(body).find(selector) : (window.$ ? $() : null);
+            var corpo = this.getBodyContainer(editor);
+            return (corpo && window.$) ? $(corpo).find(selector) : (window.$ ? $() : null);
         },
 
         /**
@@ -877,9 +878,35 @@
             var html = editor.data.get({ rootName: targetRootName, seiProInterno: true });
             var newHtml = transformFn(html);
             if (typeof newHtml === 'string' && newHtml !== html) {
+                // data.set devolve a selecao para a primeira secao (Cabecalho);
+                // guarda e restaura onde o usuario estava.
+                var saved = null;
+                try {
+                    var rg = editor.model.document.selection.getFirstRange();
+                    if (rg) saved = {
+                        root: rg.start.root.rootName, ps: rg.start.path.slice(), pe: rg.end.path.slice(),
+                        rootEnd: rg.end.root.rootName, backward: editor.model.document.selection.isBackward
+                    };
+                } catch (e) { saved = null; }
                 var payload = {};
                 payload[targetRootName] = newHtml;
                 editor.data.set(payload);
+                if (saved && saved.root === saved.rootEnd) {
+                    try {
+                        var rootSel = editor.model.document.getRoot(saved.root);
+                        editor.model.change(function (writer) {
+                            var a, b;
+                            try {
+                                a = editor.model.createPositionFromPath(rootSel, saved.ps);
+                                b = editor.model.createPositionFromPath(rootSel, saved.pe);
+                            } catch (e2) {
+                                // caminho invalido apos a transformacao: cai no fim da secao
+                                a = b = writer.createPositionAt(rootSel, 'end');
+                            }
+                            writer.setSelection(writer.createRange(a, b), { backward: !!saved.backward });
+                        });
+                    } catch (e3) { /* selecao perdida: sem efeito colateral */ }
+                }
             }
         },
 
