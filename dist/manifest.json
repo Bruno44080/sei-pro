@@ -350,6 +350,33 @@
       ]
     },
     {
+      "matches": [
+        "*://*.br/*controlador.php?acao=editor_montar*",
+        "*://*.br/*controlador.php?acao=texto_padrao_interno_alterar*",
+        "*://*.br/*controlador.php?acao=secao_modelo_alterar*",
+        "*://*.br/*controlador.php?acao=texto_padrao_interno_cadastrar*",
+        "*://*.org/*controlador.php?acao=editor_montar*",
+        "*://*.rio/*controlador.php?acao=editor_montar*",
+        "*://*.org/*controlador.php?acao=texto_padrao_interno_alterar*",
+        "*://*.rio/*controlador.php?acao=texto_padrao_interno_alterar*",
+        "*://*.org/*controlador.php?acao=secao_modelo_alterar*",
+        "*://*.rio/*controlador.php?acao=secao_modelo_alterar*",
+        "*://*.org/*controlador.php?acao=texto_padrao_interno_cadastrar*",
+        "*://*.rio/*controlador.php?acao=texto_padrao_interno_cadastrar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=editor_montar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=texto_padrao_interno_alterar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=secao_modelo_alterar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=texto_padrao_interno_cadastrar*"
+      ],
+      "js": [
+        "js/init_editor.js"
+      ],
+      "run_at": "document_end",
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*"
+      ]
+    },
+    {
       "js": [
         "js/init_agente.js"
       ],
@@ -703,6 +730,45 @@
     {
       "js": [
         "js/init_documentos_lote.js"
+      ],
+      "matches": [
+        "*://*.br/sei/*",
+        "*://*.br/sip/*",
+        "*://*.br/*/sei/*",
+        "*://*.br/*/sip/*",
+        "*://*.br/*controlador*.php?acao=*",
+        "*://*.org/sei/*",
+        "*://*.rio/sei/*",
+        "*://*.org/sip/*",
+        "*://*.rio/sip/*",
+        "*://*.org/*controlador*.php?acao=*",
+        "*://*.rio/*controlador*.php?acao=*",
+        "*://sip-sei.ans.gov.br/*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*",
+        "*://*.br/*login.php*",
+        "*://*.br/sip/*controlador.php*",
+        "*://*.br/sei/*controlador_externo.php*",
+        "*://*.br/*/sip/*controlador.php*",
+        "*://*.br/*/sei/*controlador_externo.php*",
+        "*://*.org/*login.php*",
+        "*://*.rio/*login.php*",
+        "*://*.org/sip/*controlador.php*",
+        "*://*.rio/sip/*controlador.php*",
+        "*://*.org/sei/*controlador_externo.php*",
+        "*://*.rio/sei/*controlador_externo.php*",
+        "*://sip-sei.ans.gov.br/login.php*",
+        "*://sip-sei.ans.gov.br/controlador.php*",
+        "*://sip-sei.ans.gov.br/controlador_externo.php*",
+        "*://sistemas.unir.br/sip/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "js": [
+        "js/init_comparador.js"
       ],
       "matches": [
         "*://*.br/sei/*",
@@ -1204,7 +1270,6 @@
         "js/lib/favico-0.3.10.min.js",
         "js/lib/papaparse.js",
         "js/lib/jschardet.min.js",
-        "js/lib/diff2html.min.js",
         "js/lib/mammoth.browser.min.js",
         "js/lib/modalLink.js",
         "js/sei-functions-pro.js",
@@ -1218,12 +1283,9 @@
         "js/modules/editor/*.js",
         "js/sei-pro-arvore.js",
         "js/sei-pro-visualizacao.js",
-        "js/sei-pro-favoritos.js",
         "js/sei-pro-icons.js",
         "js/sei-legis.js",
         "js/sei-pro-visualizacao-chosen.js",
-        "js/sei-pro-docs-lote.js",
-        "js/sei-pro-proc-lote.js",
         "icons/lab/icon-32.png",
         "css/sei-pro.css",
         "css/frappe-gantt.css",
@@ -1329,6 +1391,10 @@
         "html/documentos-lote.html",
         "js/documentos-lote/app.js",
         "css/documentos-lote.css",
+        "html/comparador-documentos.html",
+        "js/comparador/app.js",
+        "js/comparador/worker.js",
+        "css/comparador-documentos.css",
         "html/projetos.html",
         "js/projetos/app.js",
         "css/projetos.css",
@@ -1390,6 +1456,7 @@
         "icons/menu/legis.png",
         "icons/menu/openai.png",
         "js/sei-pro-agente-editor.js",
+        "js/editor/pagina.js",
         "js/modelo-limpo-pagina.js"
       ],
       "matches": [

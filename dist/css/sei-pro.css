@@ -55,17 +55,6 @@
     padding-top: 6px;
     background: #fff;
 }
-.sheetsLoginPro i {
-    font-size: 1em !important;
-    margin: 0 3px !important;
-}
-#authorizeButtonPro, #signoutButtonPro {
-    padding: 3px !important;
-    background-color: transparent;
-}
-#authorizeButtonPro {
-    padding: 3px 6px !important;
-}
 .sheetsUpdate {
     position: absolute;
     right: 0;
@@ -4001,9 +3990,6 @@ div#dialogBoxDocLote p {
 }
 #tabChartAtivPanel .chartAtivPanelDiv {
     padding: 20px 0;
-}
-.cke_contents.resizeDisplayLink {
-    min-height: 280px;
 }
 #checkNaoAssinados {
     font-size: 10pt;
