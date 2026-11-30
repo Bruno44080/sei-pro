@@ -1,0 +1,685 @@
+/*
+ * Aba "Diário Oficial" do painel lateral (html/conferencia-doe.html, #modo=lateral). Tokens e botões vêm de
+ * sei-comum/src/ui/base.css; o tema segue o sistema (a lateral não põe html[data-tema]).
+ */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  color: var(--spro-texto);
+  background: var(--spro-pagina);
+  font: 13px / 1.45 var(--spro-fonte);
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#app > * {
+  flex: none;
+}
+.doe-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.doe-topo h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.doe-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.doe-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio);
+}
+.doe-linha-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.doe-arquivo {
+  display: none;
+}
+.doe-colar {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: var(--spro-mono);
+  font-size: 12px;
+}
+.doe-rotulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.doe-unidade {
+  width: 140px;
+}
+.doe-marcador {
+  width: 100%;
+  max-width: 260px;
+}
+.doe-resumo-planilha {
+  margin: 0;
+  color: var(--spro-suave);
+}
+.doe-problemas {
+  color: var(--spro-aviso);
+  font-size: 12px;
+}
+.doe-problemas ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 120px;
+  overflow: auto;
+}
+.doe-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.doe-progresso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--spro-suave);
+}
+.doe-progresso progress {
+  flex: 1;
+  height: 8px;
+}
+/* ---------- Abas por situação ---------- */
+/* Três linhas: o fluxo (gerar > aguardando > concluir), o que pede análise e o êxito (resolvidos). */
+.doe-abas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.doe-abas-linha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.doe-abas-linha > .doe-aba {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.doe-abas-linha .doe-aba span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doe-abas-linha-1 .doe-aba {
+  padding: 7px 9px;
+  font-weight: 600;
+}
+.doe-seta {
+  flex: none;
+  color: var(--spro-fraco);
+  font-size: 16px;
+  line-height: 1;
+}
+.doe-abas-linha-2 {
+  flex-wrap: wrap;
+}
+.doe-abas-linha-2 > .doe-aba {
+  flex: 1 1 calc(50% - 4px);
+}
+.doe-abas-linha-3 .doe-aba {
+  justify-content: center;
+  gap: 8px;
+  color: var(--spro-ok);
+  border-color: color-mix(in srgb, var(--spro-ok) 40%, var(--spro-borda));
+  background: color-mix(in srgb, var(--spro-ok) 7%, var(--spro-fundo));
+}
+.doe-abas-linha-3 .doe-aba strong {
+  font-size: 15px;
+}
+.doe-mes {
+  margin-bottom: 2px;
+}
+.doe-aba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio);
+  cursor: pointer;
+}
+.doe-aba strong {
+  font-size: 13px;
+}
+.doe-aba[aria-selected="true"] {
+  border-color: var(--spro-destaque);
+  background: var(--spro-destaque-suave);
+}
+.doe-aba-vazia {
+  opacity: 0.55;
+}
+.doe-aba-ok strong {
+  color: var(--spro-ok);
+}
+.doe-aba-acao strong {
+  color: var(--spro-destaque);
+}
+.doe-aba-pend strong {
+  color: var(--spro-perigo);
+}
+.doe-aba-espera strong {
+  color: var(--spro-aviso);
+}
+.doe-aba-cinza strong {
+  color: var(--spro-suave);
+}
+.doe-aba-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.doe-aba-topo .doe-apoio {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.doe-acao {
+  font-size: 12.5px;
+}
+.doe-modelo summary {
+  color: var(--spro-destaque);
+  font-size: 12px;
+  cursor: pointer;
+}
+.doe-modelo .doe-trecho {
+  margin: 4px 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  background: var(--spro-pagina);
+  border-radius: var(--spro-raio-p);
+}
+.doe-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doe-processo-num {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.doe-numero {
+  padding: 0;
+  color: var(--spro-destaque);
+  font: inherit;
+  font-weight: 650;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.doe-numero:hover {
+  text-decoration: underline;
+}
+.doe-apoio {
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.doe-selo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.doe-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 999px;
+}
+.doe-selo-ok {
+  color: var(--spro-ok);
+  background: color-mix(in srgb, var(--spro-ok) 14%, transparent);
+}
+.doe-selo-pend {
+  color: var(--spro-perigo);
+  background: color-mix(in srgb, var(--spro-perigo) 14%, transparent);
+}
+.doe-selo-acao {
+  color: var(--spro-destaque);
+  background: color-mix(in srgb, var(--spro-destaque) 14%, transparent);
+}
+.doe-selo-espera {
+  color: var(--spro-aviso);
+  background: color-mix(in srgb, var(--spro-aviso) 14%, transparent);
+}
+.doe-selo-cinza {
+  color: var(--spro-suave);
+  background: color-mix(in srgb, var(--spro-suave) 14%, transparent);
+}
+.doe-despacho summary {
+  color: var(--spro-suave);
+  font-size: 12px;
+  cursor: pointer;
+}
+.doe-despacho p {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  color: var(--spro-suave);
+  font-size: 12px;
+  background: var(--spro-pagina);
+  border-radius: var(--spro-raio-p);
+}
+.doe-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--spro-aviso);
+  font-size: 12px;
+}
+
+/* ---------- Cartão por processo ---------- */
+.doe-proc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-left-width: 4px;
+  border-radius: var(--spro-raio);
+}
+.doe-proc-ok {
+  border-left-color: var(--spro-ok);
+}
+.doe-proc-pend {
+  border-left-color: var(--spro-perigo);
+}
+.doe-proc-acao {
+  border-left-color: var(--spro-destaque);
+}
+.doe-proc-espera {
+  border-left-color: var(--spro-aviso);
+}
+.doe-proc-cinza {
+  border-left-color: var(--spro-borda);
+}
+.doe-proc-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.doe-estado {
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.doe-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.doe-doc {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.doe-doc-ok > .spro-icone {
+  color: var(--spro-ok);
+}
+.doe-doc-pend > .spro-icone {
+  color: var(--spro-perigo);
+}
+.doe-doc > .spro-icone {
+  flex: none;
+  margin-top: 2px;
+}
+.doe-doc-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.doe-doc-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.doe-chip {
+  padding: 0 6px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+.doe-chip-ok {
+  color: var(--spro-ok);
+  background: color-mix(in srgb, var(--spro-ok) 14%, transparent);
+}
+.doe-chip-pend {
+  color: var(--spro-perigo);
+  background: color-mix(in srgb, var(--spro-perigo) 14%, transparent);
+}
+.doe-despachos {
+  margin-top: 4px;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.doe-despachos summary {
+  cursor: pointer;
+}
+.doe-despachos .doe-despacho {
+  margin-top: 4px;
+}
+.doe-despachos .doe-despacho p {
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  background: var(--spro-pagina);
+  border-radius: var(--spro-raio-p);
+}
+
+/* ---------- Semáforo dos documentos ---------- */
+.doe-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--spro-suave);
+  font-size: 11.5px;
+}
+.doe-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.doe-luz {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--spro-fraco);
+}
+.doe-luz-verde {
+  background: var(--spro-ok);
+}
+.doe-luz-amarelo {
+  background: var(--spro-aviso);
+}
+.doe-luz-vermelho {
+  background: var(--spro-perigo);
+}
+.doe-semaforo {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.doe-semaforo th {
+  padding: 2px 4px;
+  color: var(--spro-fraco);
+  font-size: 10.5px;
+  font-weight: 650;
+  text-align: center;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--spro-borda);
+}
+.doe-semaforo th:nth-child(2) {
+  text-align: left;
+}
+.doe-semaforo td {
+  padding: 4px;
+  vertical-align: top;
+  text-align: center;
+}
+.doe-semaforo td:nth-child(2) {
+  width: 100%;
+  text-align: left;
+}
+.doe-semaforo tr.doe-sem + tr.doe-sem td {
+  border-top: 1px solid var(--spro-borda);
+}
+.doe-semaforo td:first-child .doe-luz {
+  margin-top: 3px;
+}
+.doe-sem-nome {
+  overflow-wrap: anywhere;
+}
+.doe-sem-vermelho .doe-sem-nome {
+  color: var(--spro-perigo);
+  font-weight: 600;
+}
+.doe-sem-obs td {
+  padding-top: 0;
+}
+.doe-marca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+.doe-marca-sim {
+  color: var(--spro-ok);
+  background: color-mix(in srgb, var(--spro-ok) 14%, transparent);
+}
+.doe-marca-nao {
+  color: var(--spro-perigo);
+  background: color-mix(in srgb, var(--spro-perigo) 14%, transparent);
+}
+.doe-marca-talvez {
+  color: var(--spro-aviso);
+  background: color-mix(in srgb, var(--spro-aviso) 16%, transparent);
+}
+.doe-marca-espera,
+.doe-marca-nada {
+  color: var(--spro-fraco);
+}
+/* O texto do despacho, já limpo do HTML: as quebras de linha da lista de atos ficam. */
+.doe-trecho {
+  white-space: pre-line;
+}
+
+/* ---------- Triagem (passos 1, 2 e 3) ---------- */
+.doe-subtitulo {
+  margin: 4px 0 0;
+  color: var(--spro-suave);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.doe-subtitulo:first-child {
+  margin-top: 0;
+}
+.doe-mais {
+  align-self: center;
+}
+.doe-colar-depois summary {
+  color: var(--spro-suave);
+  font-size: 12px;
+  cursor: pointer;
+}
+.doe-colar-depois .doe-colar {
+  margin-top: 6px;
+}
+
+/* ---------- Gerar despacho: bloco, prévia e resultado ---------- */
+.doe-gerar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.doe-rotulo-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.doe-bloco {
+  width: 90px;
+}
+/* ---------- Popup: confirmação, andamento e resultado ---------- */
+.doe-veu {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: var(--spro-veu);
+}
+.doe-veu[hidden] {
+  display: none;
+}
+.doe-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 24px);
+  color: var(--spro-texto);
+  background: var(--spro-fundo);
+  border-radius: var(--spro-raio-g);
+  box-shadow: var(--spro-sombra-3);
+  outline: none;
+}
+.doe-modal-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--spro-borda);
+}
+.doe-modal-titulo {
+  margin: 0;
+  font-size: 15px;
+}
+.doe-modal-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  overflow: auto;
+}
+.doe-modal-corpo > p {
+  margin: 0;
+}
+.doe-modal-rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--spro-borda);
+}
+.doe-previa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.doe-previa p,
+.doe-resultados {
+  margin: 0;
+}
+.doe-resultados:empty {
+  display: none;
+}
+.doe-selo-modo {
+  color: var(--spro-destaque);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--spro-destaque) 45%, transparent);
+}
+.doe-selo-parcial,
+.doe-selo-complementar {
+  color: var(--spro-novidade);
+  border-color: color-mix(in srgb, var(--spro-novidade) 45%, transparent);
+}
+.doe-arquivos ul {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.doe-arquivo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--spro-borda);
+}
+.doe-resultados,
+.doe-previa ul {
+  padding-left: 18px;
+  font-size: 12px;
+}
+.doe-res-ok strong {
+  color: var(--spro-ok);
+}
+.doe-res-pend strong {
+  color: var(--spro-perigo);
+}
+.doe-res-espera strong {
+  color: var(--spro-aviso);
+}
+.doe-decisao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.doe-edicao {
+  width: 70px;
+}
+.doe-data {
+  width: 100px;
+}
+.doe-topo-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.doe-marcar {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+}
+.doe-selecao {
+  display: flex;
+  gap: 4px;
+}

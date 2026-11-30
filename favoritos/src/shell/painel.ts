@@ -5,11 +5,18 @@
  */
 
 import type { Area } from "@comum/armazenamento/area";
-import { CHAVE_CONTADOR_DEMANDAS, CHAVE_CONTADOR_PROJETOS, TETO_CONTADOR_DEMANDAS, TETO_CONTADOR_PROJETOS } from "@comum/painel/contadores";
+import {
+  CHAVE_CONTADOR_DEMANDAS,
+  CHAVE_CONTADOR_DOE,
+  CHAVE_CONTADOR_PROJETOS,
+  TETO_CONTADOR_DEMANDAS,
+  TETO_CONTADOR_DOE,
+  TETO_CONTADOR_PROJETOS,
+} from "@comum/painel/contadores";
 import { CHAVE_ABA, type DefAba, montarAbas } from "@comum/painel/shell";
 
 export { CHAVE_ABA };
-export type AbaPainel = "favoritos" | "historico" | "projetos" | "demandas" | "agente";
+export type AbaPainel = "favoritos" | "historico" | "projetos" | "demandas" | "doe" | "email" | "agente";
 
 export interface DepsShell {
   sessao: Area;
@@ -22,6 +29,10 @@ export interface DepsShell {
   temProjetos?: boolean;
   /** O Gestor de Demandas está no manifest (js/init_demandas.js). Padrão: false. */
   temDemandas?: boolean;
+  /** A Conferência do Diário Oficial está no manifest (js/init_conferencia_doe.js). Padrão: false. */
+  temDoe?: boolean;
+  /** O E-mail em Lote está no manifest (js/init_email_lote.js). Padrão: false. */
+  temEmail?: boolean;
   url(caminho: string): string;
   /** Aba pedida pelo endereço (`#aba=agente`), quando o painel abre numa janela comum (Firefox). */
   abaDoEndereco?: AbaPainel | null;
@@ -44,7 +55,7 @@ export interface ManifestoDoPacote {
  */
 export function ferramentasDoPacote(
   m: ManifestoDoPacote,
-): Required<Pick<DepsShell, "temAgente" | "temFavoritos" | "temHistorico" | "temProjetos" | "temDemandas">> {
+): Required<Pick<DepsShell, "temAgente" | "temFavoritos" | "temHistorico" | "temProjetos" | "temDemandas" | "temDoe" | "temEmail">> {
   const tem = (arquivo: string) => (m.content_scripts ?? []).some((c) => c.js?.includes(arquivo) === true);
   return {
     temAgente: tem("js/init_agente.js"),
@@ -52,10 +63,12 @@ export function ferramentasDoPacote(
     temHistorico: tem("js/init_historico.js"),
     temProjetos: tem("js/init_projetos.js"),
     temDemandas: tem("js/init_demandas.js"),
+    temDoe: tem("js/init_conferencia_doe.js"),
+    temEmail: tem("js/init_email_lote.js"),
   };
 }
 
-const ABAS: readonly AbaPainel[] = ["favoritos", "historico", "projetos", "demandas", "agente"];
+const ABAS: readonly AbaPainel[] = ["favoritos", "historico", "projetos", "demandas", "doe", "email", "agente"];
 
 /** A aba pedida pelo endereço (`#aba=projetos`), quando o painel abre numa janela comum (Firefox); outra coisa: nenhuma. */
 export function abaPedidaNoEndereco(hash: string): AbaPainel | null {
@@ -65,6 +78,23 @@ export function abaPedidaNoEndereco(hash: string): AbaPainel | null {
 
 export async function montarShell(raiz: HTMLElement, d: DepsShell): Promise<{ mostrar(aba: AbaPainel): void; atual(): AbaPainel }> {
   const abas: DefAba[] = [
+    // IPPLAM: o pacote é da GOOF, então o Diário Oficial vem primeiro (e é a aba que abre de início).
+    ...(d.temDoe === true
+      ? [
+          {
+            id: "doe",
+            rotulo: "Diário Oficial",
+            icone: "planilha",
+            caminho: "html/conferencia-doe.html#modo=lateral",
+            titulo: "Conferência do Diário Oficial",
+            contador: {
+              chave: CHAVE_CONTADOR_DOE,
+              dica: (n: number) => `${n} ${n === 1 ? "processo pede" : "processos pedem"} ação no Diário Oficial`,
+              teto: TETO_CONTADOR_DOE,
+            },
+          } satisfies DefAba,
+        ]
+      : []),
     ...(d.temFavoritos !== false
       ? [
           {
@@ -120,6 +150,17 @@ export async function montarShell(raiz: HTMLElement, d: DepsShell): Promise<{ mo
               dica: (n: number) => `${n} ${n === 1 ? "demanda sua atrasada" : "demandas suas atrasadas"} na unidade`,
               teto: TETO_CONTADOR_DEMANDAS,
             },
+          } satisfies DefAba,
+        ]
+      : []),
+    ...(d.temEmail === true
+      ? [
+          {
+            id: "email",
+            rotulo: "E-mail em Lote",
+            icone: "email",
+            caminho: "html/email-lote.html#modo=lateral",
+            titulo: "Enviar ofícios por e-mail",
           } satisfies DefAba,
         ]
       : []),

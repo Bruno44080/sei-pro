@@ -1,0 +1,296 @@
+/*
+ * Aba "E-mail em Lote" do painel lateral (html/email-lote.html, #modo=lateral). Tokens, botões e diálogo vêm de
+ * sei-comum/src/ui/base.css; o tema segue o sistema.
+ */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  color: var(--spro-texto);
+  background: var(--spro-pagina);
+  font: 13px / 1.45 var(--spro-fonte);
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#app > * {
+  flex: none;
+}
+.el-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.el-topo h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.el-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio);
+}
+.el-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.el-processo {
+  flex: 1;
+  min-width: 0;
+}
+.el-arquivo {
+  display: none;
+}
+.el-escolher {
+  align-self: flex-start;
+  cursor: pointer;
+}
+.el-rotulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.el-rotulo .spro-campo {
+  color: var(--spro-texto);
+}
+.el-mensagem {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+}
+.el-nivel {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--spro-borda);
+  border-radius: var(--spro-raio-p);
+}
+.el-nivel legend {
+  padding: 0 4px;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.el-ajuda summary {
+  cursor: pointer;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.el-ajuda ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+.el-anexos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 12px;
+}
+.el-resumo,
+.el-dica {
+  margin: 0;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.el-erro {
+  margin: 0;
+  color: var(--spro-perigo);
+  font-size: 12px;
+}
+.el-alerta {
+  margin: 0;
+  color: var(--spro-aviso);
+  font-size: 12px;
+}
+.el-ok {
+  margin: 0;
+  color: var(--spro-ok);
+  font-size: 12px;
+}
+.el-problemas {
+  color: var(--spro-aviso);
+  font-size: 12px;
+}
+.el-problemas ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 120px;
+  overflow: auto;
+}
+.el-progresso {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--spro-suave);
+  font-size: 12px;
+}
+.el-progresso progress {
+  flex: 1;
+  min-width: 80px;
+  height: 8px;
+}
+.el-oficios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.el-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.el-filtros .ativo {
+  background: var(--spro-destaque-suave);
+  color: var(--spro-destaque);
+}
+.el-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.el-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--spro-fundo);
+  border: 1px solid var(--spro-borda);
+  border-left: 3px solid var(--spro-borda-forte);
+  border-radius: var(--spro-raio-p);
+}
+.el-pronto {
+  border-left-color: var(--spro-destaque);
+}
+.el-conferir {
+  border-left-color: var(--spro-aviso);
+}
+.el-enviado {
+  border-left-color: var(--spro-ok);
+}
+.el-falhou {
+  border-left-color: var(--spro-perigo);
+}
+.el-ignorado {
+  opacity: 0.7;
+}
+.el-item-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.el-item-topo input {
+  margin-top: 2px;
+}
+.el-item-titulo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.el-numero,
+.el-cargo {
+  color: var(--spro-suave);
+}
+.el-item-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 20px;
+}
+.el-dest {
+  margin: 0;
+}
+.el-email {
+  width: 100%;
+  box-sizing: border-box;
+}
+.el-selo {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--spro-fundo-3);
+  color: var(--spro-suave);
+  font-size: 11px;
+}
+.el-selo.ok {
+  color: var(--spro-ok);
+  background: color-mix(in srgb, var(--spro-ok) 12%, transparent);
+}
+.el-selo.aviso {
+  color: var(--spro-aviso);
+  background: color-mix(in srgb, var(--spro-aviso) 12%, transparent);
+}
+.el-selo.erro {
+  color: var(--spro-perigo);
+  background: color-mix(in srgb, var(--spro-perigo) 12%, transparent);
+}
+.el-candidatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.el-ver {
+  align-self: flex-start;
+  font-size: 12px;
+}
+.el-previa {
+  padding: 6px 8px;
+  background: var(--spro-fundo-2);
+  border-radius: var(--spro-raio-p);
+  font-size: 12px;
+}
+.el-previa p {
+  margin: 0 0 4px;
+}
+.el-previa pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+}
+.el-rodape {
+  position: sticky;
+  bottom: -10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 10px;
+  background: var(--spro-pagina);
+}
+.el-sem-aba {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--spro-suave);
+}
+.el-sem-aba p {
+  margin: 0;
+}

@@ -1098,11 +1098,13 @@ body {
   display: flex;
   flex-direction: column;
 }
+/* IPPLAM: as abas quebram em duas linhas (rótulo inteiro) em vez de se espremer numa só. */
 .painel-abas {
   flex: none;
   display: flex;
-  gap: 4px;
-  padding: 8px 10px 0;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  padding: 6px 10px 0;
   background: var(--spro-fundo);
   border-bottom: 1px solid var(--spro-borda);
 }
@@ -1112,8 +1114,10 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  flex: 1 1 auto;
+  justify-content: center;
   min-width: 0;
-  padding: 7px 10px 9px;
+  padding: 6px 8px 8px;
   font-weight: 500;
   color: var(--spro-suave);
   border-radius: var(--spro-raio) var(--spro-raio) 0 0;
@@ -1151,8 +1155,8 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* O painel e a janela do iframe: abaixo disto so cabem os icones (aria-label e title seguem la). */
-@media (max-width: 340px) {
+/* Abaixo disto, só os ícones (aria-label e title seguem lá); com as duas linhas, só em painel muito estreito. */
+@media (max-width: 240px) {
   .painel-abas button > span:not(.painel-conta) {
     display: none;
   }

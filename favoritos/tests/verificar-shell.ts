@@ -228,11 +228,11 @@ export async function verificarShell(): Promise<void> {
     const l = ferramentasDoPacote(lab);
     checar(
       "Lab (dist/manifest.json): Favoritos, Historico, Projetos, Demandas e Agente",
-      l.temAgente && l.temFavoritos && l.temHistorico && l.temProjetos && l.temDemandas,
+      l.temAgente && l.temFavoritos && l.temHistorico && l.temProjetos && l.temDemandas && l.temDoe && l.temEmail,
       l,
     );
     // O oficial (dist/manifest_seipro.json, fora do git) e o manifest do Lab sem estes tres content scripts.
-    const novos = ["js/init_favoritos.js", "js/init_historico.js", "js/init_projetos.js", "js/init_demandas.js"];
+    const novos = ["js/init_favoritos.js", "js/init_historico.js", "js/init_projetos.js", "js/init_demandas.js", "js/init_conferencia_doe.js", "js/init_email_lote.js"];
     const oficial: ManifestoDoPacote = {
       content_scripts: (lab.content_scripts ?? []).filter((c) => !c.js?.some((j) => novos.includes(j))),
     };

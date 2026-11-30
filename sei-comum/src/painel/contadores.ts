@@ -21,3 +21,12 @@ export const CHAVE_CONTADOR_DEMANDAS = "demandas/contadorPainel";
 
 /** O teto do selo da aba "Demandas": acima disto o valor do storage é torto e a aba fica sem número. Literal, como o dos projetos. */
 export const TETO_CONTADOR_DEMANDAS = 60000;
+
+/**
+ * IPPLAM: os processos que pedem ação na conferência do Diário Oficial (gerar despacho, corrigir aviso, falta
+ * documento, concluir). O app do lateral (conferencia-doe) grava a cada conferência.
+ */
+export const CHAVE_CONTADOR_DOE = "conferenciaDoe/contadorPainel";
+
+/** O teto do selo da aba "Diário Oficial" (a base guarda milhares de processos, não milhões). */
+export const TETO_CONTADOR_DOE = 100000;
