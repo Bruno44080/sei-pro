@@ -223,6 +223,8 @@
      * cobre linhas inseridas no dialogo depois de aberto).
      */
     function openDialog(def) {
+        // Bundle TS (js/editor/pagina.js): moldura e kit de formulario novos, mesmo contrato ($box nos ganchos).
+        if (window.SeiProUi && typeof window.SeiProUi.abrirHtml === 'function') return window.SeiProUi.abrirHtml(def || {});
         if (!window.$ || !$.fn || !$.fn.dialog) {
             if (typeof console !== 'undefined') console.warn('[SEIPro/Adapter] jQuery UI dialog ausente');
             return null;
@@ -297,22 +299,6 @@
     var MODULES = [
         // O GHS (window.SeiProGhs) e os recursos ja portados para TS vem do bundle
         // js/editor/pagina.js (pacote editor/), que roda ANTES deste adapter.
-        'citacao.js',
-        'sigilo.js',
-        'dados-processo.js',
-        'escrita-interativa.js',
-        'link-sei-lote.js',
-        'importar-doc.js',
-        'minuta-watermark.js',
-        'processo-publico.js',
-        'image-base64.js',
-        'image-quality.js',
-        'image-background.js',
-        'image-editor.js',
-        'context-menu.js',
-        'auto-cleanup.js',
-        'review.js',
-        'ditado.js',
         // Gerado por tabela-colunas/ (TypeScript): tabela com colunas em %, so no CK5.
         'tabela-colunas.js'
     ];
