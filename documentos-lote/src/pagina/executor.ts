@@ -10,6 +10,7 @@
  */
 import type { Tratador } from "@comum/ponte/rpc";
 import { type Arvore, abrirArvore, acaoNaArvore } from "@nucleo/dominio/arvore";
+import { acharBloco, incluirNoBloco } from "@nucleo/dominio/blocos";
 import type { Sei } from "@nucleo/sei";
 import { ehErroSei } from "@nucleo/sessao/erros";
 import { criacaoIncerta, criarProcesso } from "@pl/sei/criar";
@@ -59,6 +60,8 @@ export interface Chamadas {
   listarTipos: typeof listarTipos;
   carregarFormTipo: typeof carregarFormTipo;
   criarProcesso: typeof criarProcesso;
+  acharBloco: typeof acharBloco;
+  incluirNoBloco: typeof incluirNoBloco;
   /** Árvore do processo da tela, pelo link colhido da página. */
   abrirArvore(sei: Sei, link: string): Promise<Arvore>;
 }
@@ -71,8 +74,23 @@ export const chamadasPadrao: Chamadas = {
   listarTipos,
   carregarFormTipo,
   criarProcesso,
+  acharBloco,
+  incluirNoBloco,
   abrirArvore: (sei, link) => abrirArvore(sei.http, link),
 };
+
+/** O bloco como o app o mostra na tela de cruzamento (o link da relação, com infra_hash, fica na aba). */
+export interface BlocoPublico {
+  numero: string;
+  descricao: string;
+  estado: string;
+}
+
+export type ResultadoConferirBloco = { situacao: "ok"; bloco: BlocoPublico } | Falha;
+export type ResultadoIncluirNoBloco = { situacao: "ok"; resumo: string } | Falha;
+
+export const ERRO_BLOCO_NUMERO = "Informe o número do bloco de assinatura (só dígitos).";
+export const ERRO_BLOCO_DOCUMENTO = "Documento sem número SEI: não dá para incluí-lo no bloco.";
 
 export interface DepsExecutor {
   sei: Sei;
@@ -426,6 +444,36 @@ export function tratadoresDocumentosLote(d: DepsExecutor): Record<string, Tratad
 
     criar,
     criarProcesso: criarUmProcesso,
+
+    /** O bloco de assinatura existe na unidade (lista do dia a dia ou a completa): o app o mostra antes do lote. */
+    conferirBloco: async (args): Promise<ResultadoConferirBloco> => {
+      const numero = texto((args as { numero?: unknown } | undefined)?.numero);
+      if (!/^\d+$/.test(numero)) return { situacao: "erro", erro: ERRO_BLOCO_NUMERO };
+      try {
+        const b = await c.acharBloco(d.sei, numero, "assinatura");
+        return { situacao: "ok", bloco: { numero: b.numero, descricao: b.descricao, estado: b.estado } };
+      } catch (e) {
+        return falha(e);
+      }
+    },
+
+    /**
+     * Um documento criado pelo lote entra no bloco de assinatura (o "Incluir", nunca o "Incluir e Disponibilizar"). O
+     * núcleo confere no próprio bloco que o documento entrou; documento que já estava lá conta como incluído.
+     */
+    incluirNoBloco: async (args): Promise<ResultadoIncluirNoBloco> => {
+      const a = (args ?? {}) as Record<string, unknown>;
+      const bloco = texto(a.bloco);
+      const documento = texto(a.documento);
+      if (!/^\d+$/.test(bloco)) return { situacao: "erro", erro: ERRO_BLOCO_NUMERO };
+      if (!documento) return { situacao: "erro", erro: ERRO_BLOCO_DOCUMENTO };
+      try {
+        const r = await c.incluirNoBloco(d.sei, bloco, [documento], { disponibilizar: false }, { aplicar: true });
+        return { situacao: "ok", resumo: r.resumo };
+      } catch (e) {
+        return falha(e);
+      }
+    },
 
     abrirAba: (args) => {
       const a = (args ?? {}) as Record<string, unknown>;

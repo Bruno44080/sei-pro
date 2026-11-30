@@ -16,7 +16,7 @@
  * quando o SEI recusa o próprio POST (`#txaInfraValidacao`, sessão expirada), nada foi criado: erro simples.
  */
 
-import { descricaoDoc, escaparValor, preencherTexto } from "@dl/modelo/campos";
+import { descricaoDoc, preencherHtml } from "@dl/modelo/campos";
 import { nomeNaArvore } from "@dl/modelo/nomes";
 import type { Modelo } from "@dl/sei/modelo";
 import { criarDocumento, type DocumentoLocalizado } from "@nucleo/dominio/documento";
@@ -99,7 +99,7 @@ function trocarCampos(html: string, valores: Record<string, string>): string {
     const chave = nomeDoCampo(bruto);
     if (Object.hasOwn(valores, chave)) daSecao[bruto] = valores[chave] as string;
   }
-  return preencherTexto(html, daSecao, escaparValor);
+  return preencherHtml(html, daSecao);
 }
 
 /** Erros com que o SEI recusa o próprio POST: o documento não foi criado. */

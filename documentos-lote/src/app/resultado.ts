@@ -18,10 +18,13 @@ import { type ColunaResultado, type LinhaResultado, montarTabelaResultado } from
 import { linkSeguro } from "../modelo/links";
 import { nomeNaArvore } from "../modelo/nomes";
 import type { ItemLote, LoteDocumentos } from "../repositorio";
+import { foraDoBloco } from "./bloco";
 
 /** As colunas que o resultado acrescenta às da planilha (nomes do CSV do legado). */
 export const COLUNAS_GERADAS = ["processo_destino", "nome_documento_gerado", "numero_sei_gerado", "link_documento_gerado"] as const;
 const COLUNA_OBSERVACAO = "observacao";
+/** Coluna do lote com bloco de assinatura: o número do bloco em que o documento entrou. */
+export const COLUNA_BLOCO = "bloco_assinatura";
 
 export const ROTULO_INCERTO = "Incerto (confira no SEI)";
 export const ROTULO_ABRIR_PROCESSO = "Abrir o processo criado";
@@ -48,11 +51,16 @@ const RESERVADOS = new Set<string>(["Situação", ...COLUNAS_GERADAS, COLUNA_OBS
 
 export function colunasDoResultado(l: LoteDocumentos): ColunaResultado[] {
   return [
-    ...colunasDaPlanilha(l).map((c) => ({ chave: chavePlanilha(c), titulo: RESERVADOS.has(c) ? `${c} (planilha)` : c })),
+    ...colunasDaPlanilha(l).map((c) => ({
+      chave: chavePlanilha(c),
+      titulo: RESERVADOS.has(c) || (l.config.bloco && c === COLUNA_BLOCO) ? `${c} (planilha)` : c,
+    })),
     { chave: "processo_destino", titulo: "processo_destino" },
     { chave: "nome_documento_gerado", titulo: "nome_documento_gerado" },
     { chave: "numero_sei_gerado", titulo: "numero_sei_gerado" },
     { chave: "link_documento_gerado", titulo: "link_documento_gerado", comoLink: true },
+    // Só no lote com bloco: em que bloco o documento entrou (vazio se não entrou).
+    ...(l.config.bloco ? [{ chave: COLUNA_BLOCO, titulo: COLUNA_BLOCO }] : []),
     { chave: COLUNA_OBSERVACAO, titulo: COLUNA_OBSERVACAO },
   ];
 }
@@ -106,6 +114,7 @@ function observacao(i: ItemLote | undefined): string {
   if (ehIncerto(i)) return [i.erro, DICA_INCERTO].filter(Boolean).join(" ");
   if (i.situacao === "erro" || i.situacao === "fora") return i.erro ?? "";
   if (i.situacao === "pendente") return "Ainda não enviada.";
+  if (i.situacao === "criada" && i.erroBloco) return i.erroBloco;
   return "";
 }
 
@@ -125,6 +134,7 @@ export function linhasDoResultado(l: LoteDocumentos): LinhaResultado[] {
     const link = i?.situacao === "criada" ? (i.criado?.link ?? "") : ehIncerto(i) ? (i?.link ?? "") : "";
     campos.numero_sei_gerado = numero;
     campos.link_documento_gerado = link;
+    if (l.config.bloco) campos[COLUNA_BLOCO] = i?.situacao === "criada" && i.noBloco ? l.config.bloco : "";
     campos[COLUNA_OBSERVACAO] = observacao(i);
     const r: LinhaResultado = { situacao, rotulo, campos };
     if (link) r.link = link;
@@ -180,7 +190,9 @@ export function foraRegravaveis(l: LoteDocumentos): number[] {
  * verificação. Sem isso, fechar o resultado apaga o lote; com isso, ele fica (até 7 dias do último uso).
  */
 export function temPendencia(l: LoteDocumentos): boolean {
-  return l.itens.some((i) => i.situacao === "pendente" || i.situacao === "erro") || foraRegravaveis(l).length > 0;
+  return (
+    l.itens.some((i) => i.situacao === "pendente" || i.situacao === "erro") || foraRegravaveis(l).length > 0 || foraDoBloco(l).length > 0
+  );
 }
 
 /** Só os dígitos do número do processo: a planilha e a árvore podem escrever o mesmo número com outra pontuação. */
@@ -236,6 +248,18 @@ export function resumoDoResultado(c: ContagemLote): string {
   return `${comMaiuscula(`${partesDoResumo(c).join(", ")} (de ${plural(c.total, "1 linha", "# linhas")})`)}.`;
 }
 
+/** Lote com bloco: quantas criadas entraram nele e quantas ficaram fora ("" sem bloco ou sem criadas). */
+export function resumoDoBloco(l: LoteDocumentos): string {
+  const bloco = l.config.bloco;
+  if (!bloco) return "";
+  const criadas = l.itens.filter((i) => i.situacao === "criada").length;
+  if (!criadas) return "";
+  const fora = foraDoBloco(l).length;
+  const dentro = criadas - fora;
+  const entraram = dentro === 0 ? "nenhuma entrou" : plural(dentro, "1 entrou", "# entraram");
+  return `Bloco de assinatura ${bloco}: ${entraram}${fora ? `, ${plural(fora, "1 ficou fora", "# ficaram fora")}` : ""}.`;
+}
+
 export interface AcoesResultado {
   baixarCsv(): void;
   copiar(): void;
@@ -244,6 +268,8 @@ export interface AcoesResultado {
   repetirIncerta(indice: number): void;
   gravarFora(): void;
   gerarLinks(): void;
+  /** Lote com bloco: inclui no bloco as criadas que ficaram fora (sem recriar documento). */
+  incluirNoBloco(): void;
   concluir(): void;
 }
 
@@ -303,7 +329,9 @@ export class TelaResultado {
         a.textContent = linhas[k]?.campos.numero_sei_gerado || "Abrir";
       }
     });
-    const pendencia = c.erros || c.incertas || c.pendentes || foraRegravaveis(lote).length;
+    const semBloco = foraDoBloco(lote).length;
+    const pendencia = c.erros || c.incertas || c.pendentes || foraRegravaveis(lote).length || semBloco;
+    const textoBloco = resumoDoBloco(lote);
     const listaIncertas = incertas(lote);
     this.el = h(
       "section",
@@ -315,6 +343,9 @@ export class TelaResultado {
         pendencia ? "Lote concluído com pendências" : "Lote concluído",
       ),
       h("p", { class: "dl-resultado-resumo", role: "status" }, resumoDoResultado(c)),
+      textoBloco
+        ? h("p", { class: semBloco ? "dl-motivo" : "dl-resultado-resumo" }, semBloco ? icone("alerta", 16) : null, textoBloco)
+        : null,
       this.erro,
       listaIncertas.length
         ? h(
@@ -351,6 +382,7 @@ export class TelaResultado {
         { class: "dl-acoes" },
         c.erros ? botao("Repetir só as que falharam", "atualizar", () => a.repetirFalhas(), "primario") : null,
         foraRegravaveis(lote).length ? botao("Gravar as que ficaram de fora", "atualizar", () => a.gravarFora()) : null,
+        semBloco ? botao("Incluir no bloco as que ficaram fora", "atualizar", () => a.incluirNoBloco()) : null,
         numerosParaLink(lote).length ? botao("Gerar links permanentes destes documentos", "documento", () => a.gerarLinks()) : null,
         h("span", { class: "dl-espaco" }),
         botao("Copiar", "copiar", () => a.copiar()),

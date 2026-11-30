@@ -13,6 +13,8 @@ export interface ConfigLote {
   colunaHipotese?: string;
   pausa: number;
   modelo: Modelo;
+  /** Bloco de assinatura da unidade em que cada documento criado entra (sem disponibilizar). Opcional. */
+  bloco?: string;
 }
 
 const MB = 1024 * 1024;

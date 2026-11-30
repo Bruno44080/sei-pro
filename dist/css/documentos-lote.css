@@ -1886,6 +1886,16 @@ html[data-minimizado] #app {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
 }
+.dl-linha-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dl-campo-curto {
+  width: 10em;
+  max-width: 100%;
+}
 .dl-rotulo {
   font-weight: 600;
   color: var(--spro-suave);

@@ -22,10 +22,11 @@
 import { type EstadoLote, ExecutorLote, type ItemLote as ItemExecutor, RitmoAdaptativo, type SaidaItem } from "@comum/lote/executor";
 import type { Rpc } from "@comum/ponte/rpc";
 import { h, icone } from "@comum/ui/dom";
-import { CUSTO_DOCUMENTO_MS, CUSTO_PROCESSO_MS, PAUSA_MAXIMA, PRAZO_CRIAR_MS } from "../modelo/constantes";
+import { CUSTO_BLOCO_MS, CUSTO_DOCUMENTO_MS, CUSTO_PROCESSO_MS, PAUSA_MAXIMA, PRAZO_CRIAR_MS } from "../modelo/constantes";
 import { estimarDuracao } from "../modelo/estimativa";
 import { linkSeguro } from "../modelo/links";
 import type { ItemLote, LoteDocumentos, RepositorioLote } from "../repositorio";
+import { incluirLinhaNoBloco } from "./bloco";
 import { mensagemDe } from "./estado";
 import { modeloSemTexto } from "./lote";
 import { especificacaoDaLinha } from "./previa";
@@ -111,7 +112,10 @@ export class ExecucaoDocumentos {
 
   tempoRestante(): string {
     const { feitos, total } = this.progresso;
-    const custo = CUSTO_DOCUMENTO_MS + (this.lote.config.destino.tipo === "novo-processo" ? CUSTO_PROCESSO_MS : 0);
+    const custo =
+      CUSTO_DOCUMENTO_MS +
+      (this.lote.config.destino.tipo === "novo-processo" ? CUSTO_PROCESSO_MS : 0) +
+      (this.lote.config.bloco ? CUSTO_BLOCO_MS : 0);
     return estimarDuracao(total - feitos, this.ritmo.pausaMs(), custo);
   }
 
@@ -330,6 +334,24 @@ export class ExecucaoDocumentos {
     return { saida: await this.concluir(k, item, x.sessao === true) };
   }
 
+  /**
+   * O documento da linha (já `criada` e gravada) entra no bloco do lote. A falha só marca `erroBloco`: a linha segue
+   * criada e o lote continua; sessão expirada pausa (a próxima linha falharia igual).
+   */
+  private async incluirNoBloco(k: number, saida: Saida): Promise<Saida> {
+    const r = await incluirLinhaNoBloco(this.d.rpc, this.lote, k);
+    if (!r) return saida;
+    if (!(await this.gravar(k, r.item))) {
+      this.lote.itens[k] = r.item;
+      return { ...saida, parar: true };
+    }
+    if (r.sessao) {
+      this.motivo = MENSAGEM_SESSAO;
+      return { ...saida, parar: true };
+    }
+    return saida;
+  }
+
   /** `processoAnterior`: o processo já existia antes desta tentativa (repetição): não foi criado agora. */
   private async desfechoDoCriar(k: number, r: unknown, processo: ProcessoCriado | null, processoAnterior = false): Promise<Saida> {
     const x = ehObjeto(r) ? r : {};
@@ -339,7 +361,10 @@ export class ExecucaoDocumentos {
         situacao: "criada",
         criado: { numero: texto(criado.numero), idDocumento: texto(criado.idDocumento), link: linkSeguro(criado.link) },
       };
-      return this.concluir(k, this.comProcesso(item, processo));
+      // O documento fica gravado como criado ANTES da inclusão no bloco: se ela falhar, a linha não se repete.
+      const saida = await this.concluir(k, this.comProcesso(item, processo));
+      if (saida.parar || !this.lote.config.bloco) return saida;
+      return this.incluirNoBloco(k, saida);
     }
     if (x.situacao === "erro" && x.incerto !== true) {
       if (x.sessao === true) {

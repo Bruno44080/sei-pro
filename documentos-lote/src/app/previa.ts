@@ -16,7 +16,7 @@ import { extrairProtocolos } from "@comum/texto/protocolos";
 import { type Combo, criarCombo } from "@comum/ui/combobox";
 import { h, icone } from "@comum/ui/dom";
 import { descricaoDoc, extrairCampos, preencherTexto } from "../modelo/campos";
-import { CUSTO_DOCUMENTO_MS, CUSTO_PROCESSO_MS, MAX_ESPECIFICACAO } from "../modelo/constantes";
+import { CUSTO_BLOCO_MS, CUSTO_DOCUMENTO_MS, CUSTO_PROCESSO_MS, MAX_ESPECIFICACAO } from "../modelo/constantes";
 import type { LinhaDocumento } from "../modelo/destinos";
 import { estimarDuracao } from "../modelo/estimativa";
 import type { ConfigLote } from "../modelo/lote";
@@ -167,7 +167,7 @@ export class TelaPrevia implements TelaEtapa {
     const cfg = this.cfg;
     const total = this.prontas.length;
     const fora = this.linhas.length - total;
-    const custo = CUSTO_DOCUMENTO_MS + (cfg.destino.tipo === "novo-processo" ? CUSTO_PROCESSO_MS : 0);
+    const custo = CUSTO_DOCUMENTO_MS + (cfg.destino.tipo === "novo-processo" ? CUSTO_PROCESSO_MS : 0) + (cfg.bloco ? CUSTO_BLOCO_MS : 0);
     const resumo = h(
       "strong",
       { class: "dl-previa-resumo", "aria-live": "polite" },
@@ -305,6 +305,7 @@ export class TelaPrevia implements TelaEtapa {
         linha("Nome na árvore", "dl-previa-nome", nomeNaArvore(l.dados[cfg.colunaNome] ?? "")),
         linha("Descrição", "dl-previa-descricao", ...(descricao ? comLiteraisMarcados(descricao) : ["(sem descrição)"])),
         linha("Nível de acesso", "dl-previa-nivel", nivel),
+        cfg.bloco ? linha("Bloco de assinatura", "dl-previa-bloco", `${cfg.bloco} (sem disponibilizar)`) : null,
       ),
     );
     const texto = cfg.modelo.texto;

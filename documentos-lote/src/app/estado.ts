@@ -76,6 +76,10 @@ export interface RascunhoCruzamento {
   colunaHipotese?: string;
   /** Texto do campo (pode estar fora da faixa até ser corrigido). */
   pausa: string;
+  /** Número do bloco de assinatura digitado (vazio = sem bloco). */
+  bloco?: string;
+  /** O bloco que a aba confirmou para o número digitado: só com ele a config leva o bloco. */
+  blocoConferido?: { numero: string; descricao: string; estado: string };
 }
 
 /** Id de cada etapa, na ordem do app. As próximas tarefas acrescentam as suas (cruzamento, verificação, prévia...). */

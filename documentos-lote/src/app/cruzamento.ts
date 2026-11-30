@@ -19,6 +19,7 @@ import { type Combo, criarCombo, type OpcaoCombo } from "@comum/ui/combobox";
 import { h, icone } from "@comum/ui/dom";
 import type { TipoProcesso } from "@pl/sei/tipos";
 import {
+  CUSTO_BLOCO_MS,
   CUSTO_DOCUMENTO_MS,
   CUSTO_PROCESSO_MS,
   MAX_DESCRICAO,
@@ -65,6 +66,10 @@ export class TelaCruzamento implements TelaEtapa {
   private readonly especificacao: HTMLInputElement;
   private readonly pausa: HTMLInputElement;
   private readonly estimativa: HTMLElement;
+  private readonly bloco: HTMLInputElement;
+  private readonly conferir: HTMLButtonElement;
+  private readonly situacaoBloco: HTMLElement;
+  private seqBloco = 0;
   private readonly radios: Record<Destinos, HTMLInputElement>;
   private readonly blocoNovo: HTMLElement;
   private readonly blocoColuna: HTMLElement;
@@ -192,6 +197,34 @@ export class TelaCruzamento implements TelaEtapa {
       this.sincronizar();
     });
     this.estimativa = h("small", { class: "dl-estimativa dl-dica", "aria-live": "polite" });
+
+    this.bloco = h("input", {
+      type: "text",
+      class: "spro-campo dl-campo-curto",
+      id: "dl-bloco",
+      name: "dl-bloco",
+      inputmode: "numeric",
+      autocomplete: "off",
+      placeholder: "Ex.: 41",
+    });
+    this.bloco.value = r.bloco ?? "";
+    this.situacaoBloco = h("small", { class: "dl-dica", "aria-live": "polite" });
+    this.conferir = h(
+      "button",
+      { type: "button", class: "spro-botao pequeno", onclick: () => void this.conferirBloco() },
+      icone("check", 14),
+      "Conferir o bloco",
+    );
+    this.bloco.addEventListener("input", () => {
+      r.bloco = this.bloco.value;
+      if (r.blocoConferido && r.blocoConferido.numero !== r.bloco.trim()) r.blocoConferido = undefined;
+      this.seqBloco++;
+      this.mostrarBloco();
+      this.sincronizar();
+    });
+    this.bloco.addEventListener("change", () => {
+      if ((r.bloco ?? "").trim() && !r.blocoConferido) void this.conferirBloco();
+    });
 
     const radio = (valor: Destinos): HTMLInputElement => {
       const el = h("input", { type: "radio", name: "dl-destino", value: valor });
@@ -321,6 +354,18 @@ export class TelaCruzamento implements TelaEtapa {
       h(
         "div",
         { class: "dl-campo" },
+        h("h3", {}, h("label", { for: "dl-bloco" }, "Incluir num bloco de assinatura (opcional)")),
+        h("div", { class: "dl-linha-campo" }, this.bloco, this.conferir),
+        this.situacaoBloco,
+        h(
+          "small",
+          { class: "dl-dica" },
+          "Cada documento criado entra neste bloco da unidade, sem disponibilizar, para alguém assinar todos de uma vez. Em branco, nenhum bloco.",
+        ),
+      ),
+      h(
+        "div",
+        { class: "dl-campo" },
         h("label", { class: "dl-rotulo", for: "dl-pausa" }, "Pausa entre um documento e outro (ms)"),
         this.pausa,
         h("small", { class: "dl-dica" }, `Quanto maior a pausa, menor o impacto no servidor. De ${PAUSA_MINIMA} a ${PAUSA_MAXIMA} ms.`),
@@ -328,6 +373,7 @@ export class TelaCruzamento implements TelaEtapa {
       ),
     );
     this.aplicarVisibilidade();
+    this.mostrarBloco();
     this.sincronizar();
   }
 
@@ -391,7 +437,63 @@ export class TelaCruzamento implements TelaEtapa {
     };
     if (existe(r.colunaNivel)) config.colunaNivel = r.colunaNivel;
     if (existe(r.colunaHipotese)) config.colunaHipotese = r.colunaHipotese;
+    // Bloco digitado só vale conferido na aba (número que a unidade não tem não deixa avançar).
+    const bloco = (r.bloco ?? "").trim();
+    if (bloco) {
+      if (r.blocoConferido?.numero !== bloco) return null;
+      config.bloco = bloco;
+    }
     return config;
+  }
+
+  /* ------------------------------------------------------------ bloco de assinatura */
+
+  /** A linha de situação do bloco: o conferido, o que falta fazer, ou nada (sem bloco). */
+  private mostrarBloco(texto?: string, erro = false): void {
+    const r = this.rascunho;
+    const numero = (r.bloco ?? "").trim();
+    let t = texto;
+    if (t === undefined) {
+      const b = r.blocoConferido;
+      if (b && b.numero === numero) t = `Bloco ${b.numero}${b.descricao ? `: ${b.descricao}` : ""}${b.estado ? ` (${b.estado})` : ""}.`;
+      else if (numero) t = "Confira o bloco para continuar.";
+      else t = "";
+    }
+    this.situacaoBloco.textContent = t;
+    this.situacaoBloco.classList.toggle("dl-erro", erro);
+    this.conferir.disabled = !numero;
+  }
+
+  /** Pergunta à aba se o bloco de assinatura existe na unidade. */
+  private async conferirBloco(): Promise<void> {
+    const r = this.rascunho;
+    const numero = (r.bloco ?? "").trim();
+    if (!numero) return;
+    if (!/^\d+$/.test(numero)) {
+      this.mostrarBloco("O número do bloco tem só dígitos.", true);
+      return;
+    }
+    const s = ++this.seqBloco;
+    this.mostrarBloco("Conferindo o bloco...");
+    this.conferir.disabled = true;
+    let resp: unknown;
+    try {
+      resp = await this.d.rpc.chamar<unknown>("conferirBloco", { numero }, PRAZO_MS);
+    } catch (err) {
+      resp = { situacao: "erro", erro: mensagemDe(err) };
+    }
+    if (this.destruida || s !== this.seqBloco) return;
+    const x = ehObjeto(resp) ? (resp as Record<string, unknown>) : {};
+    const b = ehObjeto(x.bloco) ? (x.bloco as Record<string, unknown>) : null;
+    if (x.situacao === "ok" && b && b.numero === numero) {
+      r.blocoConferido = { numero, descricao: String(b.descricao ?? ""), estado: String(b.estado ?? "") };
+      this.mostrarBloco();
+    } else {
+      r.blocoConferido = undefined;
+      const motivo = typeof x.erro === "string" && x.erro ? x.erro : "a aba do SEI não respondeu.";
+      this.mostrarBloco(`Bloco não confirmado: ${motivo}`, true);
+    }
+    this.sincronizar();
   }
 
   /** Refaz a config a partir do rascunho (ou a apaga), atualiza contador e estimativa e avisa o app. */
@@ -406,7 +508,10 @@ export class TelaCruzamento implements TelaEtapa {
         ? `${tam} de ${MAX_DESCRICAO} caracteres: o que passar de ${MAX_DESCRICAO} será cortado.`
         : `${tam} de ${MAX_DESCRICAO} caracteres. Aceita ##coluna##.`;
     const linhas = this.d.estado.registros?.length ?? 0;
-    const custo = CUSTO_DOCUMENTO_MS + (this.rascunho.destino === "novo-processo" ? CUSTO_PROCESSO_MS : 0);
+    const custo =
+      CUSTO_DOCUMENTO_MS +
+      (this.rascunho.destino === "novo-processo" ? CUSTO_PROCESSO_MS : 0) +
+      ((this.rascunho.bloco ?? "").trim() ? CUSTO_BLOCO_MS : 0);
     this.estimativa.textContent = linhas
       ? `${linhas} ${linhas === 1 ? "linha" : "linhas"}: duração estimada ${estimarDuracao(linhas, limitarPausa(this.rascunho.pausa), custo)}.`
       : "";

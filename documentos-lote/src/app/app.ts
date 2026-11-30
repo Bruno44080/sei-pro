@@ -18,9 +18,10 @@ import { copiarResultado, resultadoComoCsv } from "@comum/ui/tabelaResultado";
 import { JANELA_OUTRA_ABA_MS } from "../modelo/constantes";
 import type { ContextoDocumentos } from "../pagina/contexto";
 import type { ItemLote, LoteDocumentos, RepositorioLote } from "../repositorio";
+import { foraDoBloco, incluirLinhaNoBloco } from "./bloco";
 import { TelaCruzamento } from "./cruzamento";
 import { chaveVerificacao, conferirVerificacao, type DefinicaoEtapa, type EstadoApp, mensagemDe, type TelaEtapa } from "./estado";
-import { ExecucaoDocumentos, MENSAGEM_ASSUMIDO, resumoDoLote, TelaExecucao } from "./execucao";
+import { ExecucaoDocumentos, MENSAGEM_ASSUMIDO, MENSAGEM_SESSAO, resumoDoLote, TelaExecucao } from "./execucao";
 import { montarLote, motivoDaVerificacao } from "./lote";
 import { TelaModelo } from "./modelo";
 import { TelaPlanilha } from "./planilha";
@@ -574,6 +575,7 @@ export class AppDocumentosLote {
       repetirIncerta: (k) => void this.repetirIncerta(tela, lote, k),
       gravarFora: () => this.telaGravarFora(lote),
       gerarLinks: () => void this.gerarLinks(tela, lote),
+      incluirNoBloco: () => void this.incluirFaltantesNoBloco(tela, lote),
       concluir: () => void this.concluir(lote),
     });
     this.mostrarCorpo("resultado", tela.el);
@@ -610,6 +612,44 @@ export class AppDocumentosLote {
       return;
     }
     this.executarLote(l, indices);
+  }
+
+  /**
+   * Lote com bloco: as criadas que ficaram fora dele entram agora, uma por vez (só a inclusão: nenhum documento é
+   * recriado). Cada desfecho é gravado antes da próxima; sessão expirada ou falha ao gravar param o laço.
+   */
+  private async incluirFaltantesNoBloco(tela: TelaResultado, lote: LoteDocumentos): Promise<void> {
+    if (!foraDoBloco(lote).length) return;
+    tela.ocupado(true);
+    tela.mostrarErro("");
+    const l = await this.assumir(lote);
+    if (this.destruido) return;
+    if (typeof l === "string") {
+      tela.ocupado(false);
+      tela.mostrarErro(l);
+      return;
+    }
+    let erro = "";
+    const indices = foraDoBloco(l);
+    for (const [n, k] of indices.entries()) {
+      const r = await incluirLinhaNoBloco(this.d.rpc, l, k);
+      if (this.destruido) return;
+      if (!r) continue;
+      const falha = await this.marcarItens(l, [[k, r.item]]);
+      if (this.destruido) return;
+      if (falha !== null) {
+        erro = falha;
+        break;
+      }
+      if (r.sessao) {
+        erro = MENSAGEM_SESSAO;
+        break;
+      }
+      if (n < indices.length - 1) await (this.d.esperar ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))))(l.config.pausa);
+      if (this.destruido) return;
+    }
+    this.mostrarResultado(l);
+    if (erro) this.resultado?.mostrarErro(erro);
   }
 
   /** Incerta (Ruling 16): só com a confirmação explícita, e só esta linha. */

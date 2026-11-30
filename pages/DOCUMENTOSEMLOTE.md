@@ -41,6 +41,7 @@ Clique em **Iniciar Documentos em Lote**, na barra de botões do processo. A jan
    * **Descrição do documento** (opcional) — texto do campo *Descrição* de cada documento. Use `##coluna##` para trazer o valor da planilha, sozinho ou junto com texto: `Termo de sigilo - ##nome## (##unidade##)`. Em branco, o campo fica vazio;
    * **Onde criar os documentos** — o [processo de destino](#processo-de-destino);
    * **Nível de acesso e hipótese legal** (opcional) — veja [abaixo](#nível-de-acesso-e-hipótese-legal);
+   * **Incluir num bloco de assinatura** (opcional) — veja [Bloco de assinatura](#bloco-de-assinatura);
    * **Pausa entre um documento e outro**, em milissegundos;
 4. **Verificação** (só quando o destino é "o processo indicado em uma coluna"): confere cada processo antes de gravar — veja [Verificação antes de gravar](#verificação-antes-de-gravar);
 5. **Prévia:** mostra, linha a linha, como ficará cada documento (destino, nome, descrição e texto) e aponta os problemas. Clique em **Iniciar** para criar;
@@ -80,6 +81,20 @@ Duas colunas opcionais da planilha controlam o nível de acesso de **cada docume
 
 Sem coluna de nível, todos os documentos saem públicos. Um nível que não seja reconhecido, ou uma linha restrita sem hipótese, é apontado como erro da linha, para que um documento que deveria ser restrito não seja criado como público.
 
+### Bloco de assinatura
+
+Para alguém da unidade assinar todos os documentos do lote de uma vez, informe na etapa **Cruzamento** o número de um **bloco de assinatura** da unidade, em **Incluir num bloco de assinatura**. Crie o bloco antes, em *Blocos › Assinatura › Novo*.
+
+* A ferramenta confere o bloco no SEI assim que você sai do campo (ou clica em **Conferir o bloco**) e mostra a descrição dele. Um número que a unidade não tem impede de avançar;
+* cada documento entra no bloco **logo depois de criado**. O bloco **não é disponibilizado** a outras unidades: ele fica na sua, pronto para a assinatura;
+* se a inclusão de um documento falhar, o documento continua criado (ele **não** é refeito) e a linha mostra o motivo na coluna `observacao`. No resultado, **Incluir no bloco as que ficaram fora** tenta de novo só a inclusão.
+
+Depois do lote, abra o bloco em *Blocos › Assinatura* e assine todos os documentos de uma vez.
+
+### Links da planilha
+
+Uma célula que traz **só um endereço** `http://` ou `https://` (por exemplo, o link de uma publicação) entra no documento como **link clicável**. Se o campo já estiver dentro de um link do modelo, ou o endereço tiver espaço ou aspas, ele entra como texto.
+
 ### Prévia
 
 Antes de criar, a prévia permite conferir uma linha de cada vez, com o texto do documento já preenchido. Os campos `##...##` sem coluna correspondente aparecem **marcados**, porque ficariam como estão no texto. Linhas com erro (processo inválido, nome vazio, nível inválido) são listadas e ficam de fora.
@@ -107,7 +122,27 @@ A tabela final traz, além das colunas da sua planilha, estas quatro:
 * `numero_sei_gerado` — o número SEI do documento;
 * `link_documento_gerado` — o link do documento.
 
+Com [bloco de assinatura](#bloco-de-assinatura), vem também `bloco_assinatura`: o número do bloco em que o documento entrou (vazio se ele ficou fora).
+
 Ela pode ser copiada ou baixada em CSV. O botão **Gerar links permanentes destes documentos** abre a ferramenta de links permanentes já preenchida com os números criados.
+
+### Exemplo: devolutiva de publicação no Diário Oficial
+
+A equipe do Diário Oficial precisa avisar, em cada processo, que a matéria foi publicada, e quando. Com o Documentos em Lote:
+
+1. **A planilha**, em Google Planilhas compartilhada só com a equipe (ou no Excel/LibreOffice), com uma linha por processo, salva como CSV:
+
+   | processo | data_publicacao | diario_numero | diario_link |
+   | -------- | --------------- | ------------- | ----------- |
+   | 00000.000001/2026-11 | 20/11/2026 | 4321 | https://… |
+
+2. **O modelo**: um Despacho num processo qualquer da unidade, com o texto da devolutiva e os campos:
+
+   > Informamos que a matéria foi publicada no Diário Oficial nº **##diario_numero##**, de **##data_publicacao##**, disponível em ##diario_link##.
+
+3. **Um bloco de assinatura** da unidade, criado antes, para a chefia assinar tudo de uma vez.
+4. Na ferramenta, escolha o Despacho como modelo e a planilha. Em **Cruzamento**, marque **No processo indicado em uma coluna** com a coluna `processo`, a coluna do nome (por exemplo `diario_numero`) e o número do bloco.
+5. A **Verificação** aponta os processos que não estão abertos na unidade, antes de gravar. Depois da **Prévia**, clique em **Iniciar**: cada processo recebe o seu despacho, com o link do diário clicável, e cada despacho entra no bloco.
 
 > A ferramenta foi construída a partir do código-fonte do **PluriDocs SEI!**, gentilmente cedido por tcgontijo.
 

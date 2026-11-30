@@ -3,10 +3,11 @@
 ## ![SEI Pro Histórico de Versões](../img/icon-historico.png) Histórico de versões
 
 ### Versão 3.9.4.1-PMM: contribuição do IPPLAM (Maringá/PR), sobre a 3.9.4
-23/11/2026
+24/11/2026
 
 Versão modificada pelo **IPPLAM**, Instituto de Pesquisa e Planejamento Urbano de Maringá, autarquia do Município de Maringá. No navegador ela aparece como *SEI Pro Lab PMM-5.0.5*. Veja os [Créditos](../CREDITOS.md).
 
+- **Novo: [Documentos em Lote](../pages/DOCUMENTOSEMLOTE.md) inclui os documentos num bloco de assinatura** (opcional). Informado o número de um bloco da unidade, cada documento criado entra nele logo em seguida, sem disponibilizar, para alguém assinar todos de uma vez; a inclusão que falhar pode ser refeita sem recriar o documento. Endereços http(s) da planilha entram no documento como link clicável. Exemplo no manual: devolutiva de publicação no Diário Oficial.
 - **Novo: [Tabela com colunas em %](../pages/TABELACOLUNAS.md)** (SEI 5). Cria ou ajusta a tabela com a largura de cada coluna em porcentagem, para sair igual na tela, na impressão e no "Gerar PDF". Tem posição na página, temas do SEI com zebra pela 1ª coluna, cores e bordas personalizadas, bordas que aparecem no "Gerar PDF", limpeza de tabela colada e texto pelos estilos do órgão.
 - **Novo, específico do SEI de Maringá: [Termo de Abertura criado junto com o processo](../pages/TERMOABERTURA.md).** Ao salvar um processo novo, o *Termo de Abertura de Processo Eletrônico* (tipo 289) é criado sozinho, público, uma vez só por processo.
 - **Novo: [Gerar documento com modelo limpo](../pages/MODELOLIMPO.md)** (SEI 5, desligado de fábrica). Gera o documento a partir do modelo sem herdar a formatação do Google Docs e do editor antigo.

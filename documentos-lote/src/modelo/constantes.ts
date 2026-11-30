@@ -26,6 +26,10 @@ export const MAX_NOME_ARVORE = 50;
 
 /** Prazo do `criar` pela ponte: a aba pode fazer 2 POSTs (refaz o formulário uma vez) num SEI lento. */
 export const PRAZO_CRIAR_MS = 60_000;
+/** Prazo da inclusão de um documento no bloco pela ponte: acha o bloco, o documento e confere o bloco depois. */
+export const PRAZO_BLOCO_MS = 60_000;
+/** Custo a mais de incluir o documento no bloco de assinatura (4 a 5 requisições). */
+export const CUSTO_BLOCO_MS = 2500;
 /**
  * Lote atualizado há menos que isto pode estar rodando em outra aba: o maior intervalo entre duas escritas de uma
  * execução viva é um `criar` no prazo máximo mais a pausa máxima.

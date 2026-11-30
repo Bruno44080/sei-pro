@@ -23,6 +23,32 @@ export function escaparValor(v: string): string {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+/** Valor que é só um endereço http(s), sem espaço nem caractere que feche a marcação. */
+const SO_ENDERECO = /^https?:\/\/[^\s<>"']+$/i;
+
+/** O valor escapado; se ele inteiro for um endereço http(s), vira link (abre em outra aba). */
+export function linkOuTexto(v: string): string {
+  const t = v.trim();
+  if (!SO_ENDERECO.test(t)) return escaparValor(v);
+  const e = escaparValor(t);
+  return `<a href="${e}" target="_blank">${e}</a>`;
+}
+
+/**
+ * `preencherTexto` para HTML: o campo no TEXTO vira link quando o valor é um endereço (`linkOuTexto`); dentro de uma
+ * tag (num atributo) ou de um `<a>` já aberto, só escapado (link dentro de link, ou marcação no atributo, quebraria).
+ */
+export function preencherHtml(html: string, linha: Record<string, string>): string {
+  return html.replace(CAMPO, (trecho, nome: string, pos: number) => {
+    if (!Object.hasOwn(linha, nome)) return trecho;
+    const valor = linha[nome] as string;
+    const antes = html.slice(0, pos);
+    const dentroDeTag = antes.lastIndexOf("<") > antes.lastIndexOf(">");
+    const dentroDeLink = /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*$/i.test(antes);
+    return dentroDeTag || dentroDeLink ? escaparValor(valor) : linkOuTexto(valor);
+  });
+}
+
 /** Descrição do documento: campos trocados, latin-1, no máximo 250 caracteres. */
 export function descricaoDoc(modelo: string, linha: Record<string, string>): string {
   return paraLatin1(preencherTexto(modelo, linha)).slice(0, MAX_DESCRICAO).trim();

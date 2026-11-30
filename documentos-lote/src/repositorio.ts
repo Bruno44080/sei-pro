@@ -25,6 +25,12 @@ export interface ItemLote {
    */
   processo?: string;
   linkProcesso?: string;
+  /**
+   * Lote com bloco de assinatura (`config.bloco`), só na linha `criada`: `noBloco` quando o documento entrou no bloco;
+   * `erroBloco` quando a inclusão falhou (o documento existe: a linha não se repete, só a inclusão).
+   */
+  noBloco?: boolean;
+  erroBloco?: string;
 }
 
 /** O lote guardado nunca contém `linkArvore` (traz o infra_hash da sessão). */
@@ -67,6 +73,7 @@ function itemValido(i: unknown): boolean {
   if (!opcionalTexto(i.erro) || !opcionalTexto(i.idDocumento) || !opcionalTexto(i.numero) || !opcionalTexto(i.link)) return false;
   if (!opcionalTexto(i.processo) || !opcionalTexto(i.linkProcesso)) return false;
   if (i.incerto !== undefined && typeof i.incerto !== "boolean") return false;
+  if ((i.noBloco !== undefined && typeof i.noBloco !== "boolean") || !opcionalTexto(i.erroBloco)) return false;
   if (i.criado !== undefined) {
     const c = i.criado;
     if (!ehObjeto(c) || !ehTexto(c.numero) || !ehTexto(c.idDocumento) || !ehTexto(c.link)) return false;
@@ -83,7 +90,7 @@ function configValida(c: unknown): boolean {
   if (!ehObjeto(c)) return false;
   if (!ehObjeto(c.camposCruzados) || !Object.values(c.camposCruzados).every(ehTexto)) return false;
   if (!ehTexto(c.colunaNome) || !ehTexto(c.modeloDescricao)) return false;
-  if (!opcionalTexto(c.colunaNivel) || !opcionalTexto(c.colunaHipotese)) return false;
+  if (!opcionalTexto(c.colunaNivel) || !opcionalTexto(c.colunaHipotese) || !opcionalTexto(c.bloco)) return false;
   if (typeof c.pausa !== "number" || !Number.isFinite(c.pausa)) return false;
   if (!ehObjeto(c.destino) || !ehTexto(c.destino.tipo)) return false;
   return ehObjeto(c.modelo) && ehTexto(c.modelo.origem);
