@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Cria o Termo de Abertura de Processo Eletronico junto com o processo novo",
+  "description": "Documento de abertura do processo (ex.: Termo de Abertura): automatico em todo processo novo e por botao que o poe em primeiro na arvore",
   "scripts": {
     "build": "npm run verificar && node build.mjs",
     "tipos": "tsc --noEmit",
