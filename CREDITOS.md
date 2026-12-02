@@ -19,8 +19,8 @@ mantenedor quiser.
 
 | Função | Manual | Código |
 | ------ | ------ | ------ |
-| Tabela com colunas em %: larguras, posição, temas personalizados, bordas para o "Gerar PDF", limpeza de tabela colada | [pages/TABELACOLUNAS.md](./pages/TABELACOLUNAS.md) | [tabela-colunas/](./tabela-colunas/) |
-| Termo de Abertura criado junto com o processo novo (**específico do SEI de Maringá**, tipo 289; não se destina à versão oficial) | [pages/TERMOABERTURA.md](./pages/TERMOABERTURA.md) | [termo-abertura/](./termo-abertura/) |
+| Tabela com colunas em %: larguras, posição, temas personalizados, bordas para o "Gerar PDF", limpeza de tabela colada, bloqueio de células contra edição | [pages/TABELACOLUNAS.md](./pages/TABELACOLUNAS.md) | [tabela-colunas/](./tabela-colunas/) |
+| Documento de abertura do processo, como o Termo de Abertura: criado automaticamente em todo processo novo e/ou por um botão que o põe em primeiro na árvore (opção do painel) | [pages/TERMOABERTURA.md](./pages/TERMOABERTURA.md) | [termo-abertura/](./termo-abertura/) |
 | Gerar documento com modelo limpo | [pages/MODELOLIMPO.md](./pages/MODELOLIMPO.md) | [modelo-limpo/](./modelo-limpo/) |
 | Relatório da unidade no Novo Controle de Processos | [pages/GRADECONTROLE.md](./pages/GRADECONTROLE.md) | [grade-controle/src/modelo/relatorio.ts](./grade-controle/src/modelo/relatorio.ts) |
 | Núcleo: estilos do editor lidos de `infra.estilo`, como chegam no SEI 5.0.5 | n/a | [sei-nucleo/src/dominio/editor.ts](./sei-nucleo/src/dominio/editor.ts) |
