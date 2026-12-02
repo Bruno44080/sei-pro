@@ -3,7 +3,7 @@
   "name": "SEI Pro Lab PMM-5.0.5",
   "short_name": "SEI Pro Lab",
   "description": "Adiciona ao Sistema Eletrônico de Informações (SEI) funções avançadas",
-  "version": "3.9.4.1",
+  "version": "3.9.5.1",
   "author": "Pedro Henrique Soares",
   "homepage_url": "https://seipro.app",
   "icons": {
@@ -29,6 +29,45 @@
     "default_path": "html/painel.html"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "*://*.br/sei/*",
+        "*://*.br/sip/*",
+        "*://*.br/*/sei/*",
+        "*://*.br/*/sip/*",
+        "*://*.br/*controlador*.php?acao=*",
+        "*://*.org/sei/*",
+        "*://*.rio/sei/*",
+        "*://*.org/sip/*",
+        "*://*.rio/sip/*",
+        "*://*.org/*controlador*.php?acao=*",
+        "*://*.rio/*controlador*.php?acao=*",
+        "*://sip-sei.ans.gov.br/*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*",
+        "*://*.br/*login.php*",
+        "*://*.br/sip/*controlador.php*",
+        "*://*.br/sei/*controlador_externo.php*",
+        "*://*.br/*/sip/*controlador.php*",
+        "*://*.br/*/sei/*controlador_externo.php*",
+        "*://*.org/*login.php*",
+        "*://*.rio/*login.php*",
+        "*://*.org/sip/*controlador.php*",
+        "*://*.rio/sip/*controlador.php*",
+        "*://*.org/sei/*controlador_externo.php*",
+        "*://*.rio/sei/*controlador_externo.php*",
+        "*://sip-sei.ans.gov.br/login.php*",
+        "*://sip-sei.ans.gov.br/controlador.php*",
+        "*://sip-sei.ans.gov.br/controlador_externo.php*",
+        "*://sistemas.unir.br/sip/*"
+      ],
+      "js": [
+        "js/protecao-sessao.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
     {
       "js": [
         "js/lib/jquery-3.4.1.min.js",
@@ -252,6 +291,21 @@
       "exclude_matches": [
         "*://sei.antaq1.gov.br/*"
       ]
+    },
+    {
+      "js": [
+        "js/init_aviso_atribuicao.js"
+      ],
+      "matches": [
+        "*://*.br/*controlador.php?acao=procedimento_controlar*",
+        "*://*.org/*controlador.php?acao=procedimento_controlar*",
+        "*://*.rio/*controlador.php?acao=procedimento_controlar*",
+        "*://sip-sei.ans.gov.br/controlador.php?acao=procedimento_controlar*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*"
+      ],
+      "run_at": "document_idle"
     },
     {
       "js": [
@@ -1119,6 +1173,45 @@
     },
     {
       "js": [
+        "js/init_base_conhecimento.js"
+      ],
+      "matches": [
+        "*://*.br/sei/*",
+        "*://*.br/sip/*",
+        "*://*.br/*/sei/*",
+        "*://*.br/*/sip/*",
+        "*://*.br/*controlador*.php?acao=*",
+        "*://*.org/sei/*",
+        "*://*.rio/sei/*",
+        "*://*.org/sip/*",
+        "*://*.rio/sip/*",
+        "*://*.org/*controlador*.php?acao=*",
+        "*://*.rio/*controlador*.php?acao=*",
+        "*://sip-sei.ans.gov.br/*"
+      ],
+      "exclude_matches": [
+        "*://sei.antaq1.gov.br/*",
+        "*://*.br/*login.php*",
+        "*://*.br/sip/*controlador.php*",
+        "*://*.br/sei/*controlador_externo.php*",
+        "*://*.br/*/sip/*controlador.php*",
+        "*://*.br/*/sei/*controlador_externo.php*",
+        "*://*.org/*login.php*",
+        "*://*.rio/*login.php*",
+        "*://*.org/sip/*controlador.php*",
+        "*://*.rio/sip/*controlador.php*",
+        "*://*.org/sei/*controlador_externo.php*",
+        "*://*.rio/sei/*controlador_externo.php*",
+        "*://sip-sei.ans.gov.br/login.php*",
+        "*://sip-sei.ans.gov.br/controlador.php*",
+        "*://sip-sei.ans.gov.br/controlador_externo.php*",
+        "*://sistemas.unir.br/sip/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "js": [
         "js/init_pesquisa_rapida.js"
       ],
       "matches": [
@@ -1485,6 +1578,7 @@
         "js/demandas/balao.js",
         "js/demandas/pagina-comum.js",
         "css/demandas.css",
+        "js/base-conhecimento/pagina.js",
         "icons/menu/favoritos.svg",
         "js/estudio/estudio.js",
         "icons/menu/fluxos.svg",
@@ -1557,6 +1651,7 @@
   ],
   "optional_permissions": [
     "notifications",
-    "downloads"
+    "downloads",
+    "idle"
   ]
 }

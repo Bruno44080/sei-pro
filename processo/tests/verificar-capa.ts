@@ -198,6 +198,7 @@ function cenario(
     calcular: () => void f.pedidos.push("calcular"),
     cancelar: () => void f.pedidos.push("cancelar"),
     abrirHistorico: () => void f.pedidos.push("gantt"),
+    editar: (campo) => void f.pedidos.push(`editar:${campo}`),
     coleta: () => f.coleta,
     aoMudarColeta: (cb) => {
       f.ouvintesColeta.push(cb);
@@ -734,7 +735,7 @@ export async function verificarCapa(): Promise<void> {
           linhas: [],
           editavel: true,
         } as never,
-        blocoInterno: { descricao: "Bloco 12", coletadoEm: 1 },
+        blocoInterno: { descricao: "Bloco 12", coletadoEm: 1 } as never, // cache de versão anterior
       },
     });
     checar(
@@ -753,6 +754,42 @@ export async function verificarCapa(): Promise<void> {
       com.observacoes,
     );
     checar("bloco interno aparece quando o historico o trouxe", com.blocoInterno === "Bloco 12");
+    const novo = montarVista({
+      ...base,
+      fatias: {
+        blocoInterno: {
+          unidade: "TESTE",
+          blocos: [{ numero: "148", nome: "CERTIDÕES 2026" }, { numero: "40" }],
+          completo: true,
+          coletadoEm: 1,
+        },
+      },
+    });
+    const comReuniao = montarVista({
+      ...base,
+      fatias: {
+        blocoInterno: {
+          unidade: "TESTE",
+          blocos: [{ numero: "22020", foraDaLista: true }, { numero: "40" }],
+          completo: true,
+          coletadoEm: 1,
+        },
+      },
+    });
+    const soReuniao = montarVista({
+      ...base,
+      fatias: { blocoInterno: { unidade: "TESTE", blocos: [{ numero: "22020", foraDaLista: true }], completo: true, coletadoEm: 1 } },
+    });
+    checar("capa: so os blocos confirmados como internos", comReuniao.blocoInterno === "Bloco 40" && soReuniao.blocoInterno === undefined, [
+      comReuniao.blocoInterno,
+      soReuniao.blocoInterno,
+    ]);
+    const deOutra = montarVista({
+      ...base,
+      fatias: { blocoInterno: { unidade: "OUTRA", blocos: [{ numero: "9" }], completo: true, coletadoEm: 1 } },
+    });
+    checar("bloco interno de outra unidade nao aparece na capa", deOutra.blocoInterno === undefined, deOutra.blocoInterno);
+    checar("bloco interno: nome e numero dos blocos", novo.blocoInterno === "148 · CERTIDÕES 2026; Bloco 40", novo.blocoInterno);
     checar("resumo leva a frase do SEI como situacao", com.resumo.situacao === "Processo aberto somente na unidade TESTE.");
     checar(
       "consultas desativadas: nota propria",
@@ -786,7 +823,7 @@ export async function verificarCapa(): Promise<void> {
       fatias: {
         dadosProcesso,
         marcador: { editavel: true, itens: [{ id: "1", nome: "X", texto: "", icone: "", usuario: "", data: "" }] },
-        blocoInterno: { descricao: "B", coletadoEm: 1 },
+        blocoInterno: { unidade: "TESTE", blocos: [{ numero: "1" }], completo: true, coletadoEm: 1 },
       },
       passagens,
     });
@@ -1178,6 +1215,47 @@ export async function verificarCapa(): Promise<void> {
     capa.destruir();
   }
 
+  secao("controle: lapis de edicao nos seis campos");
+  {
+    const c = cenario({ fatias: { dadosProcesso } });
+    const capa = (await montarCapa(c.deps))!;
+    const doc = c.capaDoc;
+    const campos = ["especificacao", "tipo", "nivel", "assuntos", "interessados", "observacoes"];
+    checar(
+      "editavel: um lapis em cada um dos seis campos",
+      campos.every((k) => doc.querySelectorAll(`[data-campo="${k}"] [data-editar="${k}"]`).length === 1) &&
+        doc.querySelectorAll("[data-editar]").length === 6,
+      [...doc.querySelectorAll("[data-editar]")].map((e) => e.getAttribute("data-editar")).join(),
+    );
+    checar(
+      "o lapis fica depois do que se copia, na mesma linha do campo",
+      doc.querySelector('[data-campo="assuntos"] dd')?.lastElementChild?.getAttribute("data-editar") === "assuntos",
+    );
+    for (const k of campos) (doc.querySelector(`[data-editar="${k}"]`) as HTMLButtonElement).click();
+    checar(
+      "clicar no lapis pede o modal do campo ao quadro da arvore",
+      campos.every((k) => c.falsos.pedidos.includes(`editar:${k}`)),
+      c.falsos.pedidos,
+    );
+    checar(
+      "o lapis tem nome acessivel",
+      /Editar assuntos/.test(doc.querySelector('[data-editar="assuntos"]')?.getAttribute("aria-label") ?? ""),
+    );
+    capa.destruir();
+  }
+
+  secao("controle: sem lapis quando nao da para editar");
+  {
+    const c = cenario({
+      fatias: {
+        dadosProcesso: { disponivel: true, valor: { ...(dadosProcesso as { valor: object }).valor, editavel: false } } as DadoProcesso,
+      },
+    });
+    const capa = (await montarCapa(c.deps))!;
+    checar("outra unidade (nao editavel): nenhum lapis", c.capaDoc.querySelectorAll("[data-editar]").length === 0);
+    capa.destruir();
+  }
+
   secao("controle: processo sigiloso");
   {
     const c = cenario({
@@ -1201,6 +1279,7 @@ export async function verificarCapa(): Promise<void> {
       !/Compra de canetas|Maria Souza/.test(texto(doc.querySelector(".spro-c-raiz"))),
     );
     checar("sigiloso: sem link do historico", !doc.querySelector('[data-acao="historico"]') && !!doc.querySelector('[data-acao="resumo"]'));
+    checar("sigiloso: nenhum lapis", doc.querySelectorAll("[data-editar]").length === 0);
     checar("sigiloso: nivel 'Sigiloso'", texto(doc.querySelector('[data-campo="nivel"]')).includes("Sigiloso"));
     (doc.querySelector('[data-acao="resumo"]') as HTMLButtonElement).click();
     await tique(10);

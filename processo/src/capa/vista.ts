@@ -6,7 +6,8 @@
 import type { NomeIcone } from "@comum/ui/dom";
 import type { Arvore, NivelAcesso } from "@nucleo/dominio/arvore";
 import type { Passagem } from "@nucleo/dominio/passagens";
-import type { DadoAtribuicao, DadoBlocoInterno, DadoMarcador, DadoProcesso } from "../modelo/dados";
+import { type DadoAtribuicao, type DadoBlocoInterno, type DadoMarcador, type DadoProcesso, textoDoBloco } from "../modelo/dados";
+import type { TamanhoDaPasta } from "../modelo/tamanhoPasta";
 import {
   dataBrasileira,
   type NivelPrazo,
@@ -19,9 +20,8 @@ import {
 import { marcadoresDaArvore } from "../pagina/leituras";
 import { type Card, cardsDaArvore, cardsDoHistorico, contagemDe, type EstadoContagem } from "./cards";
 import { estimarDocumentos, textoDaEstimativa } from "./estimativa";
-import { type LeituraDaTela, lerDaTela } from "./pastas";
-import type { TamanhoDaPasta } from "../modelo/tamanhoPasta";
 import { diasParado, estaParado, type Parado } from "./parado";
+import { type LeituraDaTela, lerDaTela } from "./pastas";
 import type { ContagemDocumentos, DadosDoResumo } from "./resumo";
 
 /** O que o quadro da árvore já guardou no cache do processo (a capa só lê). */
@@ -84,6 +84,8 @@ export interface VistaCapa {
   autuacao?: string;
   especificacao?: string;
   urgente: boolean;
+  /** O processo está aberto na unidade e não é sigiloso: a capa mostra o lápis dos campos. */
+  editavel: boolean;
   assuntos: string[];
   interessados: string[];
   observacoes: Array<{ unidade: string; observacao: string }>;
@@ -165,7 +167,13 @@ export function montarVista(e: EntradaVista): VistaCapa {
   const especificacao = sigiloso ? undefined : meta?.especificacao;
   const observacoes = sigiloso || !meta ? [] : observacoesVisiveis(meta.observacoes, e.unidade, meta.observacoesOutras);
   const bloco = sigiloso ? null : fatias.blocoInterno;
-  const blocoInterno = bloco?.descricao ? bloco.descricao : undefined;
+  // Cache gravado por versão anterior traz só `descricao`.
+  // Só o que foi visto na lista de blocos internos: o histórico não distingue o de reunião.
+  const confirmados = bloco?.blocos?.filter((b) => !b.foraDaLista);
+  const blocoInterno =
+    confirmados?.length && bloco?.unidade === e.unidade
+      ? confirmados.map(textoDoBloco).join("; ")
+      : (bloco as { descricao?: string } | null | undefined)?.descricao || undefined;
 
   const resumo: DadosDoResumo = {
     protocolo: arv.protocolo,
@@ -186,6 +194,7 @@ export function montarVista(e: EntradaVista): VistaCapa {
     ...(meta?.autuacao ? { autuacao: meta.autuacao } : {}),
     ...(especificacao ? { especificacao } : {}),
     urgente: especificacao ? temMarca(especificacao, "URGENTE") : false,
+    editavel: Boolean(meta?.editavel),
     assuntos: sigiloso ? [] : (meta?.assuntos ?? []),
     interessados,
     observacoes,

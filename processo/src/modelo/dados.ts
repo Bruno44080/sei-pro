@@ -18,12 +18,29 @@ export interface DadoMarcador {
 
 export type DadoAtribuicao = AtribuicaoDaPagina & { editavel: boolean };
 
+export interface BlocoDoProcesso {
+  numero: string;
+  /** Descrição do bloco, quando conhecida. */
+  nome?: string;
+  /**
+   * O número não foi visto na lista de blocos internos. Não quer dizer que não seja interno: a lista do SEI é filtrada e
+   * paginada, e o histórico não distingue bloco de reunião de bloco interno.
+   */
+  foraDaLista?: boolean;
+}
+
 export interface DadoBlocoInterno {
-  /** Descrição do andamento "Processo inserido no bloco interno ..."; null = nenhum bloco localizado. */
-  descricao: string | null;
-  /** Quando o histórico completo foi coletado (ms). Vale por 30 minutos. */
+  /** Sigla da unidade consultada: o cache é por usuário e processo, e o bloco de uma unidade não vale em outra. */
+  unidade: string;
+  /** Blocos em que o processo está, o mais recente primeiro. */
+  blocos: BlocoDoProcesso[];
+  /** O histórico inteiro foi lido: só então a lista é toda, e vazia quer dizer "nenhum". */
+  completo: boolean;
+  /** Quando foi consultado (ms); 0 = nunca. Vale por 30 minutos. */
   coletadoEm: number;
 }
+
+export const textoDoBloco = (b: BlocoDoProcesso): string => (b.nome ? `${b.numero} · ${b.nome}` : `Bloco ${b.numero}`);
 
 /** O histórico completo vale por 30 minutos depois da coleta (spec 8.2). */
 export const VALIDADE_HISTORICO_MS = 30 * 60 * 1000;

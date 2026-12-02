@@ -150,7 +150,7 @@ processo", "Enviar documento externo" e "Ações em lote" (a "Personalizar menu"
   linha de um processo anexado/relacionado nunca é escondida; "Não assinados" mostra os documentos do editor da unidade do usuário
   (a unidade geradora só vem no SEI 4+; sem ela vale o documento); os chips somam (um ou outro) e a busca restringe; o estado não
   sobrevive à recarga da árvore.
-- Cards e filtro contam o que a árvore tem na tela. O "Bloco interno" só aparece com o histórico completo em cache.
+- Cards e filtro contam o que a árvore tem na tela. O "Bloco interno" só aparece depois de consultado no painel (ou coletado pelo Gantt).
 - Histórico completo: cada coleta muda o estado do "Consultar Andamento" na sessão do SEI (o módulo restaura); em processo com
   milhares de andamentos há dezenas de POSTs (progresso e cancelamento existem).
 - Edição: o nível sigiloso não se define por aqui. Assuntos e interessados se editam (adicionar e retirar), mas não se criam contatos
@@ -299,10 +299,56 @@ O iframe oculto `#frmCheckerProcessoPro` (`initDadosProcesso`) CONTINUA: `dadosP
 
 ### Bloco Interno
 
-Só tem leitura no histórico completo. Decisão do autor: o painel só mostra o bloco quando o histórico completo está em cache
-(30 min, coletado por clique); senão, apenas o link discreto "Carregar do histórico", que chama o gancho
-`ctx.aoPedirHistorico` (inerte até a Etapa 3: avisa que a coleta ainda não está disponível). Quem coletar grava a fatia
-`blocoInterno` (`{descricao, coletadoEm}`) e o painel redesenha sozinho.
+Só sai do histórico do processo, e **só consulta por clique** (premissa: nenhuma requisição sem pedido do usuário).
+Spec: `docs/superpowers/specs/2026-11-25-bloco-interno-sob-demanda-design.md`.
+
+- `src/blocoInterno/consulta.ts`: lê o histórico com `pararQuando` (que pode ser assíncrona) e para na primeira página com um
+  bloco **confirmado como interno** em que o processo está. O histórico usa a mesma frase para bloco de reunião: só é interno
+  o número visto na lista de blocos internos. Diante de número desconhecido, a lista é consultada uma vez por clique, no meio
+  da coleta; se falhar, a leitura segue até o fim.
+- A regra é por número de bloco (`blocosDoHistorico`): o primeiro evento de cada número, na ordem do SEI, decide.
+- `src/blocoInterno/nomes.ts`: número → descrição (vazia inclusive) em `processo-blocos/<host>|<unidade>`
+  (`chrome.storage.local`, sem sincronizar), aprendidos da lista de blocos internos que o usuário abre (só com o painel ligado)
+  ou consultados no clique. Estar nesse cofre é o que confirma o bloco como interno.
+- Fatia `blocoInterno`: `{unidade, blocos: [{numero, nome?, foraDaLista?}], completo, coletadoEm}`, válida por 30 minutos e só na unidade
+  consultada. Só `completo` pode dizer
+  “Nenhum bloco localizado”. Uma consulta parcial mais nova que o histórico guardado não é sobrescrita por ele.
+
+**Teste ao vivo (25/11/2026, SEI SP de treinamento 4.1.5, unidade TESTE):**
+
+- Andamentos: `Processo inserido no bloco N` / `Processo retirado do bloco N`; N é o número da lista de blocos internos.
+- Abrir a lista de blocos internos guardou os nomes sem requisição a mais.
+- Requisições por clique: 4 ao achar na primeira página; 5 no “Ver todos” de um histórico de 2 páginas; 1 `bloco_interno_listar`
+  só com número desconhecido. O “Consultar Andamento” continuou no tipo resumido, página 0.
+- Dois blocos, retirada de um: o outro continua aparecendo.
+- Bloco de REUNIÃO gera o mesmo andamento e não aparece na lista de blocos internos: daí a regra de confirmação. A capa mostra
+  só os confirmados. A lista
+  respeita o filtro guardado na sessão e pagina: número ausente é “não confirmado”, nunca “não é interno”.
+- Com a regra de confirmação: processo só em bloco de reunião leu o histórico até o fim, 1 `bloco_interno_listar`; com o de
+  reunião mais recente que o interno, a lista foi consultada no meio da leitura, o interno apareceu com nome, o de reunião à
+  parte, e o “Consultar Andamento” voltou ao resumido, página 0.
+- Abrir o processo não dispara consulta do painel. O legado (`getDadosAndamentoPro`, em `sei-functions-pro.js`) já lê o
+  histórico ao abrir, independentemente deste painel.
+
+**Teste ao vivo no SEI 5.0.4 (01/12/2026, base de produção, só leitura: nenhum bloco criado ou alterado):**
+
+- A frase do andamento é a mesma do 4.1.5 (`Processo inserido no bloco N`). Documento incluído em bloco
+  (`Documento … inserido no bloco N`) e bloco disponibilizado ou retornado não contam, como esperado.
+- Bloco interno da unidade: número e nome na 1ª página, 4 requisições; “Ver todos” num histórico de 3 páginas, 6.
+- Bloco de reunião da unidade: “Nenhum bloco interno confirmado” e o número à parte. Histórico de 481 andamentos lido até o
+  fim: 9 requisições, uma delas `bloco_interno_listar`, no meio da leitura. **O custo cresce com o histórico** quando só há
+  bloco não confirmado.
+- Bloco de reunião de outra unidade, só disponibilizado à unidade atual: não aparece (o andamento é de quem incluiu).
+- Abrir a lista de blocos internos guardou os 29 nomes sem requisição a mais. A capa mostrou o bloco confirmado com o nome e
+  omitiu o não confirmado.
+- Tipo e página do histórico na sessão iguais antes e depois; nenhuma exceção no console da aba.
+- Não exercitado na produção; coberto no SEI 5.0.0 local (01/12/2026, Docker): reunião mais recente que o interno (interno com
+  nome, reunião à parte); dois internos e retirada de um (o outro continua); lista sem o estado “Gerado” (“Nenhum bloco interno
+  confirmado” + os números, sem afirmar que não são internos); reaberta a lista sem filtro, o resultado já guardado passa a
+  mostrar o nome. No 5.0.0 o campo da descrição do bloco é `txaDescricao`.
+- Ainda não exercitado: lista de blocos com mais de uma página.
+- A extensão não injeta em `localhost`: para testar no SEI local, usar uma cópia de `dist/` com `http://localhost/` somado aos
+  `matches` do manifesto.
 
 ### Resultado do teste ao vivo (Task 4, 24/10/2026, SEI SP de treinamento 4.1.5, unidade TESTE)
 
@@ -572,7 +618,7 @@ Ponto de entrada: o link “Histórico de tramitação do processo” da capa LE
 guarda no começo: se o `<html>` do `#ifrArvore` tem `data-seipro-processo-gantt` (marcado em `document_start` por `marcarGantt`), dispara
 `spro-processo-gantt-abrir` nesse documento e sai (sem frappe-gantt, sem jmespath). `gantt/ligar.ts` escuta o evento (sempre, com ou sem
 painéis e menu ligados) e chama `abrirGantt(ctx)`, que a capa nova (Etapa 4) reusa. O contexto agora tem `coletarHistorico`,
-`documentos` (árvore + pastas abertas) e o gancho `aoPedirHistorico(aoProgresso)` ligado (Bloco Interno: coleta com “página x de y”).
+`documentos` (árvore + pastas abertas) e o gancho do Bloco Interno ligado (hoje `aoPedirBlocoInterno`, com “página x de y”).
 
 - `modelo.ts` (sem DOM): raias por unidade (“GPF 3x”), escalas Dia 28 / Semana 9 / Mês 2,2 px por dia (teto de 30 mil px; escala
   inicial = a mais detalhada que cabe), eixo em duas faixas, durações, texto das dicas. `svg.ts`: SVG com `createElementNS`; barra
@@ -758,7 +804,7 @@ Chrome for Testing com a extensão de `dist/`, opções todas ligadas menos `dis
 
 - O SEI 5 não foi exercitado ao vivo (sem acesso nesta rodada); a árvore do 5 dos testes é sintética (mesmo formato `infraArvoreNo`).
 - Os cards da árvore contam o que a árvore tem na tela; com pastas por carregar o card Documentos ESTIMA o total e os outros dizem "nas pastas abertas" (ver "Documentos com pastas fechadas" abaixo).
-- "Bloco interno" só aparece com o histórico completo em cache (decisão da etapa 3).
+- "Bloco interno" só aparece depois de consultado no painel ou com o histórico completo em cache.
 - O Estilo Avançado desligado + modo noturno ANTIGO (`dark-mode` no corpo, sem `data-spro-tema`) não foi visto ao vivo (nem a etapa 3 o pintou): o `data-tema` segue o mesmo teste dos painéis.
 - A capa legada deixou de ser desenhada; o iframe oculto e a cadeia `dadosProcessoPro` ficaram (lista acima).
 
