@@ -3,6 +3,7 @@ import './t-regras';
 import './t-acoes';
 import './t-ativacao';
 import './t-andamentos';
+import './t-relatorio';
 import './t-app';
 import './t-dica';
 import './t-recolher';

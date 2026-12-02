@@ -16,7 +16,7 @@ import { baixar } from '../../sei-comum/src/ui/dialogo';
 import { listarOpcoes } from '../../sei-nucleo/src/dominio/opcoes';
 import { alterarProcesso } from '../../sei-nucleo/src/dominio/processo';
 import { atribuirProcesso, definirAnotacao, definirMarcador } from '../../sei-nucleo/src/dominio/acoesProcesso';
-import { consultarAndamento } from './andamentos/consultar';
+import { consultarAndamento, consultarRelatorio } from './andamentos/consultar';
 import { Sei, lerContexto } from '../../sei-nucleo/src/sei';
 import { paginaDe } from '../../sei-nucleo/src/sessao/pagina';
 import { enviarAcao } from './acoes/foraDaPagina';
@@ -145,6 +145,10 @@ function montar() {
     anotar: async (protocolo, a) => void (await definirAnotacao(sei, protocolo, a, { aplicar: true })),
     consultarAndamento: (p, sinal) => consultarAndamento(sei, p, { sigla: contexto.unidade.sigla, nome: contexto.unidade.nome }, sinal),
     consultarDatasMarcadores: (p, sinal) => consultarDatasMarcadores(sei, p, sinal),
+    relatorio: {
+      unidade: contexto.unidade.sigla,
+      consultar: (p, sinal) => consultarRelatorio(sei, p, { sigla: contexto.unidade.sigla, nome: contexto.unidade.nome }, new Date(), sinal),
+    },
   });
   app.definirNomesCompletos(nomesCompletos);
   acompanharPesquisaRapida(app);

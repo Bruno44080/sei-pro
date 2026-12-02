@@ -25,12 +25,12 @@ export interface ResultadoColeta {
   progresso: ProgressoColeta;
 }
 
-export interface OpcoesColeta<A extends AlvoColeta> {
+export interface OpcoesColeta<A extends AlvoColeta, D = DadosColeta> {
   alvos: A[];
   /** Devolve os dados, `null` se o processo não tem o que mostrar. Lance erro com `sessao: true` se a sessão caiu. */
-  consultar(alvo: A, sinal: AbortSignal): Promise<DadosColeta | null>;
+  consultar(alvo: A, sinal: AbortSignal): Promise<D | null>;
   /** Chamado a cada processo resolvido. `falhou`: a consulta deu erro (não vale guardar "sem dados" no cache). */
-  aoResolver(alvo: A, dados: DadosColeta | null, progresso: ProgressoColeta, falhou: boolean): void;
+  aoResolver(alvo: A, dados: D | null, progresso: ProgressoColeta, falhou: boolean): void;
   sinal: AbortSignal;
   simultaneas?: number;
   pausaMs?: number;
@@ -50,7 +50,7 @@ export const LIMITE_ERROS = 5;
 
 const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export async function coletar<A extends AlvoColeta>(o: OpcoesColeta<A>): Promise<ResultadoColeta> {
+export async function coletar<A extends AlvoColeta, D = DadosColeta>(o: OpcoesColeta<A, D>): Promise<ResultadoColeta> {
   const fila = [...o.alvos];
   const espera = o.esperar ?? dormir;
   const progresso: ProgressoColeta = { feitos: 0, total: fila.length, semDados: 0 };

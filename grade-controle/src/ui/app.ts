@@ -32,6 +32,8 @@ import { carregarRestante } from '../paginas/carregar';
 import type { Armazem } from '../persistencia/armazem';
 import type { DadosColeta } from '../andamentos/coletar';
 import { criarAndamentos, ehAgrupamentoAndamento } from './andamentos';
+import type { DadosRelatorio } from '../modelo/relatorio';
+import { criarRelatorio } from './relatorio';
 import { desenharQuadro } from './quadro';
 import { iconeGrade } from './icones';
 import { vigiarTitulos } from './dica';
@@ -64,6 +66,8 @@ export interface DepsApp {
   anotar(protocolo: string, a: { texto: string; prioridade: boolean }): Promise<void>;
   /** Consulta o andamento de um processo (datas e unidade de envio). Sem isso, os agrupamentos por andamento não existem. */
   consultarAndamento?(p: Processo, sinal: AbortSignal): Promise<DadosColeta | null>;
+  /** Relatório da unidade: a sigla dela e a consulta de um processo. Sem isso, o botão não existe. */
+  relatorio?: { unidade: string; consultar(p: Processo, sinal: AbortSignal): Promise<DadosRelatorio | null> };
   /** Consulta a data/hora de atribuição dos marcadores de um processo (só usado quando há 2+ marcadores). */
   consultarDatasMarcadores?(p: Processo, sinal: AbortSignal): Promise<Record<string, number> | null>;
   /** Para os testes. */
@@ -202,6 +206,25 @@ export function criarApp(d: DepsApp) {
   const btnCsv = btn('lista', 'Exportar CSV', () => exportar());
   const btnCsvCompleto = btn('lista', 'CSV completo', () => exportarCompleto());
   btnCsvCompleto.title = 'CSV completo (ListaProcessos_SEIPro, 21 colunas)';
+  /** Endereço do SEI sem a query: base dos links permanentes das planilhas. */
+  const urlBaseSei = (): string => {
+    const loc = doc.defaultView?.location;
+    return loc && /^https?:$/i.test(loc.protocol) ? `${loc.origin}${loc.pathname}` : '';
+  };
+  const relatorio = d.relatorio
+    ? criarRelatorio({
+        sombra, agora: () => d.agora(), unidade: d.relatorio.unidade, urlBase: urlBaseSei(),
+        consultar: (p, s) => d.relatorio!.consultar(p, s),
+        processos: () => todos,
+        carga: () => ({ carregando, faltam: completo ? 0 : Math.max(0, d.inicial.totais.recebidos + d.inicial.totais.gerados - todos.length) }),
+        baixar: (n, c, t) => d.baixar(n, c, t),
+        aviso: (t, a) => aviso(t, a),
+        simultaneas: d.andamentoSimultaneas, pausaMs: d.andamentoPausaMs,
+      })
+    : null;
+  const btnRelatorio = relatorio
+    ? h('button', { type: 'button', class: 'spro-bt spro-bt-rotulo', title: 'Relatório da unidade', 'aria-label': 'Relatório da unidade', onclick: () => void relatorio.pedir() }, iconeComum('planilha', 16, doc), h('span', {}, 'Relatório da unidade'))
+    : null;
   const btnAjuda = h('button', { type: 'button', class: 'spro-bt spro-bt-icone', title: 'Atalhos de teclado (?)', 'aria-label': 'Atalhos de teclado', onclick: () => { ajuda.hidden = !ajuda.hidden; } }, '?');
   const btnDensidade = btn('densidade', 'Densidade', () => alterar({ densidade: visao.densidade === 'compacta' ? 'confortavel' : 'compacta' }));
   const opcoesQuadro = h('div', { class: 'spro-quadro-cfg', hidden: true });
@@ -211,10 +234,10 @@ export function criarApp(d: DepsApp) {
       segmentado,
       h('div', { class: 'spro-busca-caixa' }, busca),
       comboAgrupar.el, comboOrdem.el,
-      btnColunas, btnDensidade, btnVisoes, btnCsv, btnCsvCompleto, btnAjuda),
+      btnColunas, btnDensidade, btnVisoes, btnCsv, btnCsvCompleto, ...(btnRelatorio ? [btnRelatorio] : []), btnAjuda),
     chips,
     h('div', { class: 'spro-faixa' }, rapidos, fResp.el, fTipo.el, fMarc.el),
-    opcoesQuadro, ajuda, painel, status, ...(andamentos ? [andamentos.faixa] : []), lote, conteudo, avisos);
+    opcoesQuadro, ajuda, painel, status, ...(andamentos ? [andamentos.faixa] : []), ...(relatorio ? [relatorio.faixa] : []), lote, conteudo, avisos);
 
   // ---------- estado ----------
   const comId = (): Processo[] => comIdade(todos, idade);
@@ -664,8 +687,7 @@ export function criarApp(d: DepsApp) {
 
   /** As 21 colunas fixas da visão nativa, para quem alimenta painéis com o `ListaProcessos_SEIPro`. */
   function exportarCompleto() {
-    const loc = doc.defaultView?.location;
-    const urlBase = loc && /^https?:$/i.test(loc.protocol) ? `${loc.origin}${loc.pathname}` : '';
+    const urlBase = urlBaseSei();
     const recebimentos = lerCacheRecebimentoPro(doc.defaultView?.localStorage);
     const linhas = linhasCsvLegado(ordenados(), ctx(), { urlBase, recebimentos });
     d.baixar(nomeArquivoLegado(d.agora()), gerarCsvLegado(linhas), 'text/csv;charset=utf-8');
@@ -812,6 +834,7 @@ export function criarApp(d: DepsApp) {
       encerrado = true;
       ctl.abort();
       andamentos?.fechar();
+      relatorio?.fechar();
       clearTimeout(buscaTimer); clearTimeout(gravarTimer); clearTimeout(sincTimer);
       observadorNativo?.disconnect();
       observadorTamanho?.disconnect();

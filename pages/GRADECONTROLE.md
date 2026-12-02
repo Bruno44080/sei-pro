@@ -60,6 +60,28 @@ Quatro agrupamentos precisam de dados que o SEI **não mostra na lista**: **Data
 * **Uma faixa acima da lista** mostra há quanto tempo foi a consulta e traz o botão **Atualizar**, que consulta tudo outra vez (com novo aviso). Processos que chegaram depois da consulta ficam em *Sem informação* até você atualizar.
 * **O que cada agrupamento significa:** *Data de autuação* é quando o processo foi gerado; *Data de recebimento* é o último "Processo recebido na unidade" (ou reabertura) da **sua** unidade; *Data de envio* é a data em que a unidade anterior **enviou o processo à sua**, e *Unidade de envio* é essa unidade anterior. Os de data separam em faixas (hoje, 7, 30 e 90 dias). Quando o andamento não traz a informação, o processo fica em *Sem informação*.
 
+### Relatório da unidade
+
+O botão **Relatório da unidade** gera uma planilha (CSV) com **todos os processos abertos na unidade**, sem o filtro da tela, e responde há quanto tempo cada um está aqui **sem interrupção**. Antes de começar, o SEI Pro mostra quantos processos vai consultar e pede a sua confirmação: ele abre o **andamento de cada processo**, um por um, o que pode levar alguns minutos. Deixe a aba aberta até o arquivo ser baixado; dá para acompanhar o progresso e **cancelar**.
+
+| Coluna | Conteúdo |
+| ------ | -------- |
+| Número do processo, Tipo de processo, Especificação | Como aparecem no Controle de Processos |
+| Criado em | Data e hora em que o processo foi gerado |
+| Aberto na unidade desde | Início do período em curso: quando o processo **chegou** (enviado por outra unidade, mesmo antes de alguém o abrir), foi **gerado** ou foi **reaberto** aqui |
+| Dias ininterruptos na unidade | Dias completos (períodos de 24 horas) desde essa data |
+| Recebido em | Quando a unidade recebeu o processo enviado por outra |
+| Como chegou, Unidade geradora | Origem do processo |
+| Atribuído a, Marcadores, Anotação, Sinais, Link | Os demais dados da linha e o endereço do processo sem a chave temporária |
+| Unidade do relatório, Relatório gerado em | Para identificar a planilha |
+| Observação | Por que alguma data ficou em branco |
+
+A planilha vem ordenada do processo há mais tempo na unidade para o mais recente.
+
+**O que fica sem data:** processos **ainda não visualizados** (consultar o andamento os marcaria como visualizados ou recebidos em seu nome) e **sigilosos** entram na planilha com os dados da lista, sem as datas.
+
+**A contagem recomeça** quando o processo é concluído na unidade ou enviado a outra sem ficar aberto aqui, e depois volta ou é reaberto. Um novo "recebido" com o processo já aberto não recomeça. Se a unidade **enviou o processo mantendo-o aberto** e a outra unidade o devolveu, confira o andamento do processo: o histórico do SEI nem sempre deixa claro que ele não saiu da unidade.
+
 ### Quadro (Kanban)
 
 O botão **Quadro** troca a lista por colunas. Divida o quadro por **marcador** ou por **responsável** e **arraste o processo** de uma coluna para outra: o marcador (ou a atribuição) muda no SEI. Aparece um aviso com **Desfazer**. Dá para limitar quantos cartões cabem em cada coluna (a coluna cheia fica destacada) e separar o quadro em **raias por responsável**. Divisões por prazo e por tipo são só para ver.

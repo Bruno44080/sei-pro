@@ -38,7 +38,7 @@ export function dataDoAndamento(texto: string): DataISO | undefined {
 }
 
 const RECEBIDO = ['Processo recebido na unidade', 'Reabertura do processo na unidade'];
-const GERADO = /^Processo (?:p\u00FAblico|restrito|sigiloso) gerado/i;
+export const GERADO = /^Processo (?:p\u00FAblico|restrito|sigiloso) gerado/i;
 const REMETIDO = /^Processo remetido pela unidade\s+(.+)$/i;
 
 /**

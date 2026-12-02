@@ -1066,22 +1066,36 @@ function initNewTabProcesso(TimeOut = 9000) {
         }, 500);
     }
 }
-function getNewTabProcesso() { 
+// Os botoes de acao em lote (.iconPro_Observe) aparecem enquanto houver processo marcado em QUALQUER
+// tabela da tela. Quem decide sao as caixas de selecao, as mesmas que as acoes leem: a classe
+// infraTrMarcada tambem e trocada pelo destaque do mouse, e olhar so a tabela da linha que mudou
+// escondia os botoes de quem tinha marcado processos na outra tabela.
+function atualizarBotoesMarcadosPro() {
+    var marcados = $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado')
+                        .find('tbody '+getElemCheckboxPro()+':checked').length > 0;
+    var botoes = $(`${divComandos}${infraBarraComandos}`).find('.iconPro_Observe');
+    if (marcados) {
+        botoes.removeClass('botaoSEI_hide');
+        removeDuplicateValue('#hdnRecebidosItensSelecionados');
+        removeDuplicateValue('#hdnGeradosItensSelecionados');
+    } else {
+        botoes.addClass('botaoSEI_hide');
+    }
+}
+function getNewTabProcesso() {
     if (verifyConfigValue('reaberturaprogramada')) initNewBtnHome();
 
     var iconLabel = localStorage.getItem('iconLabel');
     var iconBoxSlim = localStorage.getItem('seiSlim');
-    var observerTableControle = new MutationObserver(function(mutations) {
-        var _this = $(mutations[0].target);
-        var _parent = _this.closest('table');
-        if (_parent.find('tr.infraTrMarcada').length > 0) {
-            $(`${divComandos}${infraBarraComandos}`).find('.iconPro_Observe').removeClass('botaoSEI_hide');
-            removeDuplicateValue('#hdnRecebidosItensSelecionados');
-            removeDuplicateValue('#hdnGeradosItensSelecionados');
-        } else {
-            $(`${divComandos}${infraBarraComandos}`).find('.iconPro_Observe').addClass('botaoSEI_hide');
-        }
+    var observerTableControle = new MutationObserver(function() {
+        atualizarBotoesMarcadosPro();
     });
+    // No documento, e nao nas linhas: vale tambem para linhas redesenhadas depois (agrupamento, ordenacao),
+    // que o observador acima nao acompanha. O setTimeout espera o SEI terminar de marcar.
+    $(document).off('.sproBotoesMarcados').on('click.sproBotoesMarcados change.sproBotoesMarcados',
+        '#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado', function(){
+            setTimeout(atualizarBotoesMarcadosPro, 0);
+        });
     setTimeout(function(){ 
         $('#tblProcessosRecebidos, #tblProcessosGerados, #tblProcessosDetalhado').find('tbody tr').each(function(){
             observerTableControle.observe(this, {
@@ -1234,6 +1248,8 @@ function getNewTabProcesso() {
                 _this.find('.iconPro_historico').remove();
                 htmlPro(_this, htmlBtn, 'append');
         });
+        // Os botoes entram escondidos: processos marcados antes disto (ou antes de a barra ser refeita) contam.
+        atualizarBotoesMarcadosPro();
     }, 500);
 }
 function openListNewTab(this_) {
@@ -3276,7 +3292,10 @@ function iniciarUploadArvoreProcessoPro(load_upload, seqCarga) {
     var ifrArvore = $('#frmCheckerProcessoPro').contents().find('#ifrArvore');
     var janelaArvore = (ifrArvore.length && ifrArvore[0].contentWindow) ? ifrArvore[0].contentWindow : false;
 
-    if (!janelaArvore || typeof janelaArvore.sendUploadArvore !== 'function') {
+    // A funcao de envio existe assim que o script da arvore carrega, mas os links do processo (entre eles o
+    // "Incluir Documento") so chegam quando a arvore termina de montar. Do segundo processo em diante o envio
+    // e imediato: sem esperar os links, o processo era pulado com "Link para incluir documento nao encontrado".
+    if (!janelaArvore || typeof janelaArvore.sendUploadArvore !== 'function' || !linksArvoreProntosPro(janelaArvore, uploadProcessTentativasArvore)) {
         uploadProcessTentativasArvore++;
         if (uploadProcessTentativasArvore > 40) {
             $(divComandos+' .iconUpload_new').removeClass('iconLoading');
@@ -3295,6 +3314,14 @@ function iniciarUploadArvoreProcessoPro(load_upload, seqCarga) {
     } else {
         contentW.sendUploadArvore('upload', false, arvoreDropzone, $(containerUpload));
     }
+}
+// Pronta = os links ja trazem o "Incluir Documento". Processo que nao aceita documento (fechado na unidade) nunca
+// o traz: depois de 10 tentativas (5 s) com a arvore montada, segue, e o envio diz o motivo.
+function linksArvoreProntosPro(janelaArvore, tentativas) {
+    var links = janelaArvore.arrayLinksArvore;
+    if (typeof janelaArvore.jmespath === 'undefined' || !links || links.length === 0) return false;
+    var incluir = $.grep(links, function(v){ return v && v.name === 'Incluir Documento' });
+    return incluir.length > 0 || tentativas >= 10;
 }
 function completeIdProtocoloSelected() {
     var listId = getListIdProtocoloPendentePro();
